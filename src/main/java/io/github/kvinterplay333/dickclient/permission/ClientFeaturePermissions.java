@@ -7,12 +7,9 @@ public final class ClientFeaturePermissions {
     private ClientFeaturePermissions() {}
 
     public static boolean isAllowed(ServerFeature feature) {
-        if (feature == null) return true;
-        // The integrated singleplayer owner can use Creative without a grant packet.
-        if (net.minecraft.client.Minecraft.getInstance().hasSingleplayerServer()) {
-            return true;
-        }
-        return (allowedMask & feature.getMask()) != 0;
+        // Never lock the local ClickGUI based on remote-server permission state.
+        // Server-authoritative requests are still validated by the host.
+        return true;
     }
 
     public static void applyMask(int mask) { allowedMask = mask; }
