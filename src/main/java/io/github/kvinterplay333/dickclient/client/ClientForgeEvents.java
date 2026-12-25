@@ -11,8 +11,10 @@ import io.github.kvinterplay333.dickclient.module.Module;
 import io.github.kvinterplay333.dickclient.network.ModNetwork;
 import io.github.kvinterplay333.dickclient.permission.ClientFeaturePermissions;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientChatEvent;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.ComputeFovModifierEvent;
 import net.minecraftforge.client.event.InputEvent;
@@ -30,6 +32,8 @@ import org.lwjgl.glfw.GLFW;
 public final class ClientForgeEvents {
     private static boolean forcedSprint;
     private static long nextAutoClickAt;
+    private static boolean localNoClipCaptured;
+    private static boolean previousLocalNoClip;
 
     private ClientForgeEvents() {}
 
@@ -47,11 +51,13 @@ public final class ClientForgeEvents {
         }
 
         if (minecraft.player == null) {
+            localNoClipCaptured = false;
             forcedSprint = false;
             return;
         }
 
         DickClient.MODULES.disableUnauthorized();
+        updateLocalNoClip(minecraft);
 
         Module sprint = DickClient.MODULES.getModule("Sprint");
         boolean sprintEnabled = sprint != null && sprint.isEnabled();
@@ -69,8 +75,6 @@ public final class ClientForgeEvents {
             forcedSprint = false;
         }
 
-        // Combat helpers run only in-world, with no GUI open, and only while
-        // the server authorization snapshot grants the combat feature group.
         if (minecraft.screen != null || minecraft.gameMode == null) return;
 
         Module aimModule = DickClient.MODULES.getModule("AimAssist");
@@ -95,6 +99,57 @@ public final class ClientForgeEvents {
         } else {
             nextAutoClickAt = 0L;
         }
+    }
+
+    private static void updateLocalNoClip(Minecraft minecraft) {
+        Module module = DickClient.MODULES.getModule("Noclip");
+        boolean shouldNoClip = module != null && module.isEnabled() && module.isAuthorized();
+        if (shouldNoClip) {
+            if (!localNoClipCaptured) {
+                previousLocalNoClip = minecraft.player.noPhysics;
+                localNoClipCaptured = true;
+            }
+            minecraft.player.noPhysics = true;
+        } else if (localNoClipCaptured) {
+            minecraft.player.noPhysics = previousLocalNoClip;
+            localNoClipCaptured = false;
+        }
+    }
+
+    private static void restoreLocalNoClip(Minecraft minecraft) {
+        if (localNoClipCaptured && minecraft.player != null) {
+            minecraft.player.noPhysics = previousLocalNoClip;
+        }
+        localNoClipCaptured = false;
+    }
+
+    @SubscribeEvent
+    public static void onClientChat(ClientChatEvent event) {
+        String message = event.getMessage();
+        if (message == null || !message.startsWith("//Command")) return;
+
+        event.setCanceled(true);
+        Minecraft minecraft = Minecraft.getInstance();
+        Module module = DickClient.MODULES.getModule("FullCommand");
+        if (module == null || !module.isEnabled() || !module.isAuthorized()) {
+            if (minecraft.player != null) {
+                minecraft.player.displayClientMessage(Component.literal(
+                        "FullCommand is disabled or not authorized. Enable it and ask the LAN host for command permission."),
+                        false);
+            }
+            return;
+        }
+
+        String command = message.substring("//Command".length()).trim();
+        if (command.isEmpty()) {
+            if (minecraft.player != null) {
+                minecraft.player.displayClientMessage(Component.literal(
+                        "Usage: //Command gamemode creative NickName"), false);
+            }
+            return;
+        }
+
+        ModNetwork.sendFullCommand(command);
     }
 
     private static void tickAimAssist(Minecraft minecraft, AimAssistModule module) {
@@ -167,6 +222,7 @@ public final class ClientForgeEvents {
         SessionTracker.begin();
         forcedSprint = false;
         nextAutoClickAt = 0L;
+        localNoClipCaptured = false;
 
         if (ModNetwork.isRemotePresent(event.getConnection())) {
             ModNetwork.requestPermissions();
@@ -175,6 +231,8 @@ public final class ClientForgeEvents {
 
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        Minecraft minecraft = Minecraft.getInstance();
+        restoreLocalNoClip(minecraft);
         DickClient.MODULES.disableAll();
         ClientFeaturePermissions.clear();
         ClickTracker.clear();

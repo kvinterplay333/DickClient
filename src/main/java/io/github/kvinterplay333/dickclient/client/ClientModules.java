@@ -8,8 +8,14 @@ import io.github.kvinterplay333.dickclient.client.module.AutoEatModule;
 import io.github.kvinterplay333.dickclient.client.module.AutoRespawnModule;
 import io.github.kvinterplay333.dickclient.client.module.AutoTotemModule;
 import io.github.kvinterplay333.dickclient.client.module.AutoToolModule;
+import io.github.kvinterplay333.dickclient.client.module.CreativeModule;
+import io.github.kvinterplay333.dickclient.client.module.EnchantPlusModule;
 import io.github.kvinterplay333.dickclient.client.module.FlyModule;
+import io.github.kvinterplay333.dickclient.client.module.FullCommandModule;
+import io.github.kvinterplay333.dickclient.client.module.ItemDupeModule;
 import io.github.kvinterplay333.dickclient.client.module.KillAuraModule;
+import io.github.kvinterplay333.dickclient.client.module.LongJumpModule;
+import io.github.kvinterplay333.dickclient.client.module.NoClipModule;
 import io.github.kvinterplay333.dickclient.client.module.NoFallModule;
 import io.github.kvinterplay333.dickclient.client.module.SpeedModule;
 import io.github.kvinterplay333.dickclient.client.module.SprintModule;
@@ -33,6 +39,8 @@ public final class ClientModules {
         DickClient.MODULES.register(new SpeedModule());
         DickClient.MODULES.register(new StepModule());
         DickClient.MODULES.register(new NoFallModule());
+        DickClient.MODULES.register(new LongJumpModule());
+        DickClient.MODULES.register(new NoClipModule());
         DickClient.MODULES.register(new ZoomModule());
 
         DickClient.MODULES.register(new AimAssistModule());
@@ -45,6 +53,11 @@ public final class ClientModules {
         DickClient.MODULES.register(new AutoToolModule());
         DickClient.MODULES.register(new AutoTotemModule());
         DickClient.MODULES.register(new AutoArmorModule());
+
+        DickClient.MODULES.register(new CreativeModule());
+        DickClient.MODULES.register(new FullCommandModule());
+        DickClient.MODULES.register(new ItemDupeModule());
+        DickClient.MODULES.register(new EnchantPlusModule());
 
         registerHud("Watermark", "Shows the DickClient watermark.");
         registerHud("ArrayList", "Shows currently enabled modules on the right.");

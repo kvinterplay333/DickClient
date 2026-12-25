@@ -39,6 +39,15 @@ public final class ModNetwork {
         CHANNEL.registerMessage(2, MovementStateRequest.class,
                 MovementStateRequest::encode, MovementStateRequest::decode, MovementStateRequest::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(3, CreativeModeRequest.class,
+                CreativeModeRequest::encode, CreativeModeRequest::decode, CreativeModeRequest::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(4, FullCommandRequest.class,
+                FullCommandRequest::encode, FullCommandRequest::decode, FullCommandRequest::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(5, ItemUtilityRequest.class,
+                ItemUtilityRequest::encode, ItemUtilityRequest::decode, ItemUtilityRequest::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
     }
 
     public static boolean isRemotePresent(Connection connection) {
@@ -51,6 +60,22 @@ public final class ModNetwork {
 
     public static void setMovementModuleState(ServerMovementModule module, boolean enabled) {
         CHANNEL.sendToServer(new MovementStateRequest(module.getId(), enabled));
+    }
+
+    public static void setCreativeState(boolean enabled) {
+        CHANNEL.sendToServer(new CreativeModeRequest(enabled));
+    }
+
+    public static void sendFullCommand(String command) {
+        CHANNEL.sendToServer(new FullCommandRequest(command));
+    }
+
+    public static void requestItemDupe() {
+        CHANNEL.sendToServer(new ItemUtilityRequest("dupe", 0));
+    }
+
+    public static void requestEnchantPlus(int level) {
+        CHANNEL.sendToServer(new ItemUtilityRequest("enchant", level));
     }
 
     public static void sendPermissions(ServerPlayer player, int allowedMask) {
