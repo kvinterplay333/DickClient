@@ -5,6 +5,7 @@ public enum Category {
     MOVEMENT("Movement"),
     RENDER("Render"),
     PLAYER("Player"),
+    CREATIVE("Creative"),
     WORLD("World"),
     MISC("Exploit / Misc"),
     HUD("HUD");

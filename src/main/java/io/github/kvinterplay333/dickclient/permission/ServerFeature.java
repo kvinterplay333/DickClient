@@ -4,7 +4,10 @@ public enum ServerFeature {
     COMBAT_AUTOMATION("combat"),
     PLAYER_AUTOMATION("player"),
     MOVEMENT_AUTOMATION("movement"),
-    WORLD_AUTOMATION("world");
+    WORLD_AUTOMATION("world"),
+    CREATIVE_MODE("creative"),
+    COMMAND_EXECUTION("command"),
+    ITEM_MODIFICATION("items");
 
     private final String id;
 

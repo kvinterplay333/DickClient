@@ -4,7 +4,9 @@ public enum ServerMovementModule {
     FLY("fly"),
     SPEED("speed"),
     STEP("step"),
-    NO_FALL("no_fall");
+    NO_FALL("no_fall"),
+    LONG_JUMP("long_jump"),
+    NOCLIP("noclip");
 
     private final String id;
 
