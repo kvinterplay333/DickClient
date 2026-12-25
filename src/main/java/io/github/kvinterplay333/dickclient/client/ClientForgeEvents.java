@@ -1,5 +1,6 @@
 package io.github.kvinterplay333.dickclient.client;
 
+import com.mojang.brigadier.arguments.StringArgumentType;
 import io.github.kvinterplay333.dickclient.DickClient;
 import io.github.kvinterplay333.dickclient.combat.CombatTargeting;
 import io.github.kvinterplay333.dickclient.client.module.AimAssistModule;
@@ -11,6 +12,7 @@ import io.github.kvinterplay333.dickclient.module.Module;
 import io.github.kvinterplay333.dickclient.network.ModNetwork;
 import io.github.kvinterplay333.dickclient.permission.ClientFeaturePermissions;
 import net.minecraft.client.Minecraft;
+import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.api.distmarker.Dist;
@@ -19,6 +21,7 @@ import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.ComputeFovModifierEvent;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.RenderGuiEvent;
+import net.minecraftforge.client.event.RegisterClientCommandsEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -124,11 +127,24 @@ public final class ClientForgeEvents {
     }
 
     @SubscribeEvent
+    public static void registerFullCommandAlias(RegisterClientCommandsEvent event) {
+        // ChatScreen removes one leading slash before forwarding a command.
+        // Registering this literal makes the user's exact //Command prefix resolve locally.
+        event.getDispatcher().register(Commands.literal("/Command")
+                .then(Commands.argument("command", StringArgumentType.greedyString())
+                        .executes(context -> dispatchFullCommand(
+                                StringArgumentType.getString(context, "command")))));
+    }
+
+    @SubscribeEvent
     public static void onClientChat(ClientChatEvent event) {
         String message = event.getMessage();
         if (message == null || !message.startsWith("//Command")) return;
-
         event.setCanceled(true);
+        dispatchFullCommand(message.substring("//Command".length()).trim());
+    }
+
+    private static int dispatchFullCommand(String command) {
         Minecraft minecraft = Minecraft.getInstance();
         Module module = DickClient.MODULES.getModule("FullCommand");
         if (module == null || !module.isEnabled() || !module.isAuthorized()) {
@@ -137,19 +153,21 @@ public final class ClientForgeEvents {
                         "FullCommand is disabled or not authorized. Enable it and ask the LAN host for command permission."),
                         false);
             }
-            return;
+            return 0;
         }
 
-        String command = message.substring("//Command".length()).trim();
-        if (command.isEmpty()) {
+        command = command == null ? "" : command.trim();
+        if (command.isEmpty() || command.length() > 2048
+                || command.indexOf('\\n') >= 0 || command.indexOf('\\r') >= 0) {
             if (minecraft.player != null) {
                 minecraft.player.displayClientMessage(Component.literal(
                         "Usage: //Command gamemode creative NickName"), false);
             }
-            return;
+            return 0;
         }
 
         ModNetwork.sendFullCommand(command);
+        return 1;
     }
 
     private static void tickAimAssist(Minecraft minecraft, AimAssistModule module) {
