@@ -35,14 +35,15 @@ public final class ClickGuiScreen extends Screen {
         graphics.drawString(font, "NUM 0: close | LMB: toggle | RMB: setting | MMB: bind",
                 PANEL_X + 100, PANEL_Y + 10, 0xFFCCCCCC, false);
 
+        int y = PANEL_Y + HEADER_HEIGHT + 8;
         if (bindingModule != null) {
-            graphics.drawString(font, "Press a key for " + bindingModule.getName() + " (ESC to clear)",
-                    PANEL_X + 10, PANEL_Y + HEADER_HEIGHT + 8, 0xFFFFD479, false);
+            graphics.fill(PANEL_X + 4, y - 3, PANEL_X + PANEL_WIDTH - 4, y + ROW_HEIGHT - 2, 0x664A3215);
+            graphics.drawString(font, "Binding: " + bindingModule.getName() + " — press key or ESC",
+                    PANEL_X + 10, y + 4, 0xFFFFD479, false);
+            y += ROW_HEIGHT;
         }
 
-        int y = PANEL_Y + HEADER_HEIGHT + 8;
         boolean anyModules = false;
-
         for (Category category : Category.values()) {
             List<Module> modules = DickClient.MODULES.getModules(category);
             if (modules.isEmpty()) {
@@ -81,19 +82,16 @@ public final class ClickGuiScreen extends Screen {
                     PANEL_Y + HEADER_HEIGHT + 12, 0xFFE0E0E0, false);
         }
 
-        if (bindingModule != null) {
-            graphics.fill(PANEL_X + 4, PANEL_Y + HEADER_HEIGHT + 1,
-                    PANEL_X + PANEL_WIDTH - 4, PANEL_Y + HEADER_HEIGHT + 20, 0x664A3215);
-            graphics.drawString(font, "Binding: " + bindingModule.getName() + " — press key or ESC",
-                    PANEL_X + 10, PANEL_Y + HEADER_HEIGHT + 7, 0xFFFFD479, false);
-        }
-
         super.render(graphics, mouseX, mouseY, partialTick);
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         int y = PANEL_Y + HEADER_HEIGHT + 8;
+        if (bindingModule != null) {
+            y += ROW_HEIGHT;
+        }
+
         for (Category category : Category.values()) {
             List<Module> modules = DickClient.MODULES.getModules(category);
             if (modules.isEmpty()) {
@@ -155,7 +153,7 @@ public final class ClickGuiScreen extends Screen {
     }
 
     private int calculatePanelHeight() {
-        int rows = 0;
+        int rows = bindingModule == null ? 0 : 1;
         int categories = 0;
         for (Category category : Category.values()) {
             List<Module> modules = DickClient.MODULES.getModules(category);

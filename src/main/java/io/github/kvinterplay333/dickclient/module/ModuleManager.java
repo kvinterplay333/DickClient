@@ -63,13 +63,12 @@ public final class ModuleManager {
     }
 
     /**
-     * Called on both login and logout to prevent module state carrying
-     * between multiplayer/LAN sessions.
+     * Disables features when switching worlds/servers, while leaving
+     * session-only keybind assignments intact until the game process exits.
      */
     public void disableAll() {
         for (Module module : modules.values()) {
             module.setEnabled(false);
-            module.setKeyCode(-1);
         }
     }
 
