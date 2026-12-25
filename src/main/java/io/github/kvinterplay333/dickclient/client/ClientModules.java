@@ -21,6 +21,7 @@ import io.github.kvinterplay333.dickclient.client.module.SpeedModule;
 import io.github.kvinterplay333.dickclient.client.module.SprintModule;
 import io.github.kvinterplay333.dickclient.client.module.StepModule;
 import io.github.kvinterplay333.dickclient.client.module.TriggerBotModule;
+import io.github.kvinterplay333.dickclient.client.module.UltraDamageModule;
 import io.github.kvinterplay333.dickclient.client.module.ZoomModule;
 import io.github.kvinterplay333.dickclient.module.BasicModule;
 import io.github.kvinterplay333.dickclient.module.Category;
@@ -47,6 +48,7 @@ public final class ClientModules {
         DickClient.MODULES.register(new KillAuraModule());
         DickClient.MODULES.register(new TriggerBotModule());
         DickClient.MODULES.register(new AutoClickerModule());
+        DickClient.MODULES.register(new UltraDamageModule());
 
         DickClient.MODULES.register(new AutoEatModule());
         DickClient.MODULES.register(new AutoRespawnModule());

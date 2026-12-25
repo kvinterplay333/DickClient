@@ -252,7 +252,7 @@ public final class ClientForgeEvents {
 
     private static void tickAimAssist(Minecraft minecraft, AimAssistModule module) {
         if (!minecraft.options.keyAttack.isDown()) return;
-        LivingEntity target = CombatTargeting.findBestTarget(minecraft.player, 3.0D, 75.0F);
+        LivingEntity target = CombatTargeting.findBestTarget(minecraft.player, module.getRange(), module.getFov());
         if (target != null) CombatTargeting.rotateToward(minecraft.player, target, module.getTurnSpeed());
     }
 
@@ -274,8 +274,8 @@ public final class ClientForgeEvents {
         long now = System.currentTimeMillis();
         if (now < nextAutoClickAt) return;
 
-        LivingEntity target = CombatTargeting.crosshairLivingTarget(minecraft, 3.0D);
-        if (target != null && CombatTargeting.attackVanilla(minecraft, target, 3.0D)) {
+        LivingEntity target = CombatTargeting.crosshairLivingTarget(minecraft, module.getRange());
+        if (target != null && CombatTargeting.attackVanilla(minecraft, target, module.getRange())) {
             nextAutoClickAt = now + Math.max(1L, 1_000L / module.getCps());
         }
     }

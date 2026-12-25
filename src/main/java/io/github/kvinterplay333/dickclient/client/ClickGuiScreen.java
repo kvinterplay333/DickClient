@@ -9,7 +9,9 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 
 public final class ClickGuiScreen extends Screen {
     private static final int X = 24, Y = 24, WIDTH = 430, HEADER = 30, ROW = 23;
@@ -18,6 +20,7 @@ public final class ClickGuiScreen extends Screen {
     private static final int CONTENT_TOP = TAB_TOP + TAB_HEIGHT * 2 + 8;
     private static final Category[] TABS = Category.values();
 
+    private final Map<Module, Integer> selectedSettings = new IdentityHashMap<>();
     private Category selectedCategory = Category.COMBAT;
     private Module bindingModule;
     private double scrollAmount;
@@ -33,7 +36,7 @@ public final class ClickGuiScreen extends Screen {
         g.fill(X, Y, X + WIDTH, bottom + 8, 0xE51A1A22);
         g.fill(X, Y, X + WIDTH, Y + HEADER, 0xFF35354A);
         g.drawString(font, "DickClient", X + 10, Y + 10, 0xFFFFFFFF, false);
-        g.drawString(font, "NUM 5: close | LMB: toggle | RMB: setting | MMB: bind",
+        g.drawString(font, "NUM 5: close | LMB: toggle | RMB: setting | wheel: select setting | MMB: bind",
                 X + 105, Y + 10, 0xFFCCCCCC, false);
 
         int tabWidth = (WIDTH - 16) / 4;
@@ -120,7 +123,14 @@ public final class ClickGuiScreen extends Screen {
         for (Module module : DickClient.MODULES.getModules(selectedCategory)) {
             if (mouseX >= X && mouseX <= X + WIDTH && mouseY >= y - 2 && mouseY < y + ROW - 2) {
                 if (button == 0) { module.toggle(); bindingModule = null; return true; }
-                if (button == 1) { if (!module.getSettings().isEmpty()) module.getSettings().get(0).adjust(1); return true; }
+                if (button == 1) {
+                    List<ModuleSetting> settings = module.getSettings();
+                    if (!settings.isEmpty()) {
+                        int selected = Math.floorMod(selectedSettings.getOrDefault(module, 0), settings.size());
+                        settings.get(selected).adjust(hasShiftDown() ? -1 : 1);
+                    }
+                    return true;
+                }
                 if (button == 2) { bindingModule = module; return true; }
             }
             y += ROW;
@@ -131,6 +141,16 @@ public final class ClickGuiScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
         if (mouseX >= X && mouseX <= X + WIDTH && mouseY >= CONTENT_TOP) {
+            int y = CONTENT_TOP - (int) scrollAmount + (bindingModule == null ? 0 : ROW);
+            for (Module module : DickClient.MODULES.getModules(selectedCategory)) {
+                if (mouseY >= y - 2 && mouseY < y + ROW - 2 && !module.getSettings().isEmpty()) {
+                    int count = module.getSettings().size();
+                    int current = Math.floorMod(selectedSettings.getOrDefault(module, 0), count);
+                    selectedSettings.put(module, Math.floorMod(current + (delta > 0 ? -1 : 1), count));
+                    return true;
+                }
+                y += ROW;
+            }
             scrollAmount -= delta * ROW * 2.0D;
             clampScroll(Math.max(40, height - Y - 12 - CONTENT_TOP));
             return true;
@@ -155,8 +175,10 @@ public final class ClickGuiScreen extends Screen {
     private String settingSummary(Module module) {
         List<ModuleSetting> settings = module.getSettings();
         if (settings.isEmpty()) return "";
-        ModuleSetting setting = settings.get(0);
-        return setting.getName() + ": " + setting.getDisplayValue() + " (RMB)";
+        int selected = Math.floorMod(selectedSettings.getOrDefault(module, 0), settings.size());
+        ModuleSetting setting = settings.get(selected);
+        return setting.getName() + ": " + setting.getDisplayValue()
+                + " [" + (selected + 1) + "/" + settings.size() + "]";
     }
 
     private void clampScroll(int viewport) {
