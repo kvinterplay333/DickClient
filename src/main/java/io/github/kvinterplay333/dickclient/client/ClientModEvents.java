@@ -18,7 +18,7 @@ public final class ClientModEvents {
     public static final KeyMapping OPEN_GUI = new KeyMapping(
             "key.dickclient.open_gui",
             InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_KP_0,
+            GLFW.GLFW_KEY_KP_5,
             "key.categories.dickclient"
     );
 
