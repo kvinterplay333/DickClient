@@ -239,6 +239,7 @@ public final class ClientForgeEvents {
 
     @SubscribeEvent
     public static void onLoggingIn(ClientPlayerNetworkEvent.LoggingIn event) {
+        Minecraft minecraft = Minecraft.getInstance();
         DickClient.MODULES.disableAll();
         ClientFeaturePermissions.clear();
         ClickTracker.clear();
