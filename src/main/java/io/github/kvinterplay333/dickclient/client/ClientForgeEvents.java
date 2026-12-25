@@ -158,7 +158,7 @@ public final class ClientForgeEvents {
 
         command = command == null ? "" : command.trim();
         if (command.isEmpty() || command.length() > 2048
-                || command.indexOf('\\n') >= 0 || command.indexOf('\\r') >= 0) {
+                || command.indexOf('\n') >= 0 || command.indexOf('\r') >= 0) {
             if (minecraft.player != null) {
                 minecraft.player.displayClientMessage(Component.literal(
                         "Usage: //Command gamemode creative NickName"), false);
