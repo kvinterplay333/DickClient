@@ -7,7 +7,7 @@ Minecraft Forge 1.20.1 client mod targeting Java 17.
 - Movement: Sprint, Fly, Speed, Step, NoFall
 - Render: Zoom
 - Combat: AimAssist, KillAura, TriggerBot, AutoClicker
-- Player: AutoEat, AutoRespawn, AutoTool
+- Player: AutoEat, AutoRespawn, AutoTool, AutoTotem, AutoArmor
 - HUD: Watermark, ArrayList, Coordinates, FPS Counter, CPS Counter, Ping Counter, Keystrokes, ArmorHUD, Speedometer, SessionInfo, TargetHUD
 
 ## Server permissions
@@ -41,12 +41,14 @@ AimAssist, KillAura, TriggerBot and AutoClicker require the combat group. They u
 
 ### Player modules
 
-AutoEat, AutoRespawn and AutoTool require the player group:
-- AutoEat uses an edible item from the hotbar or offhand at a configurable food threshold.
+AutoEat, AutoRespawn, AutoTool, AutoTotem and AutoArmor require the player group:
+- AutoEat uses an edible item from the hotbar or offhand at a configurable food threshold and restores the previous hotbar selection after eating.
 - AutoRespawn respawns after the death screen appears.
 - AutoTool temporarily selects the best breaking-speed item from the hotbar and restores the previous slot when block breaking stops.
+- AutoTotem swaps a totem into the offhand when health plus absorption reaches the configurable threshold.
+- AutoArmor equips better armor from the inventory, comparing defense, toughness and remaining durability. It leaves non-armor chest equipment such as an elytra untouched.
 
-They use normal in-game interactions; they do not forge inventory packets or bypass server validation.
+These modules use normal inventory clicks and in-game interactions. They do not forge inventory packets or bypass server validation. The server remains authoritative over inventory contents and equipment changes.
 
 ## Controls
 
