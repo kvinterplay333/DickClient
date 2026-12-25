@@ -21,7 +21,7 @@ minecraft {
             property 'forge.logging.markers', 'REGISTRIES'
             property 'forge.logging.console.level', 'debug'
             mods {
-                "${mod_id}" {
+                dickclient {
                     source sourceSets.main
                 }
             }
@@ -33,7 +33,7 @@ minecraft {
             property 'forge.logging.console.level', 'debug'
             args '--nogui'
             mods {
-                "${mod_id}" {
+                dickclient {
                     source sourceSets.main
                 }
             }
@@ -74,12 +74,12 @@ tasks.withType(JavaCompile).configureEach {
 jar {
     manifest {
         attributes([
-                'Specification-Title'     : mod_id,
-                'Specification-Vendor'    : mod_authors,
+                'Specification-Title'    : mod_id,
+                'Specification-Vendor'   : mod_authors,
                 'Specification-Version'  : '1',
-                'Implementation-Title'    : project.name,
-                'Implementation-Version'  : project.jar.archiveVersion,
-                'Implementation-Vendor'   : mod_authors
+                'Implementation-Title'   : project.name,
+                'Implementation-Version' : project.version.toString(),
+                'Implementation-Vendor'  : mod_authors
         ])
     }
     finalizedBy 'reobfJar'
