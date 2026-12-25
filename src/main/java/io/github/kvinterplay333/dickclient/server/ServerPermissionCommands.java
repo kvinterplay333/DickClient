@@ -1,6 +1,7 @@
 package io.github.kvinterplay333.dickclient.server;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
+import io.github.kvinterplay333.dickclient.movement.ServerMovementController;
 import io.github.kvinterplay333.dickclient.network.ModNetwork;
 import io.github.kvinterplay333.dickclient.permission.ServerFeature;
 import io.github.kvinterplay333.dickclient.permission.ServerPermissions;
@@ -60,6 +61,7 @@ public final class ServerPermissionCommands {
             ServerPermissions.grant(target.getUUID(), feature);
         } else {
             ServerPermissions.revoke(target.getUUID(), feature);
+            ServerMovementController.clearFeatureState(target, feature);
         }
 
         ModNetwork.sendPermissions(target, ServerPermissions.getMask(target.getUUID()));

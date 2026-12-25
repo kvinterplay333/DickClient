@@ -3,8 +3,12 @@ package io.github.kvinterplay333.dickclient.client;
 import io.github.kvinterplay333.dickclient.DickClient;
 import io.github.kvinterplay333.dickclient.client.module.AimAssistModule;
 import io.github.kvinterplay333.dickclient.client.module.AutoClickerModule;
+import io.github.kvinterplay333.dickclient.client.module.FlyModule;
 import io.github.kvinterplay333.dickclient.client.module.KillAuraModule;
+import io.github.kvinterplay333.dickclient.client.module.NoFallModule;
+import io.github.kvinterplay333.dickclient.client.module.SpeedModule;
 import io.github.kvinterplay333.dickclient.client.module.SprintModule;
+import io.github.kvinterplay333.dickclient.client.module.StepModule;
 import io.github.kvinterplay333.dickclient.client.module.TriggerBotModule;
 import io.github.kvinterplay333.dickclient.client.module.ZoomModule;
 import io.github.kvinterplay333.dickclient.module.BasicModule;
@@ -20,6 +24,10 @@ public final class ClientModules {
         registered = true;
 
         DickClient.MODULES.register(new SprintModule());
+        DickClient.MODULES.register(new FlyModule());
+        DickClient.MODULES.register(new SpeedModule());
+        DickClient.MODULES.register(new StepModule());
+        DickClient.MODULES.register(new NoFallModule());
         DickClient.MODULES.register(new ZoomModule());
 
         DickClient.MODULES.register(new AimAssistModule());

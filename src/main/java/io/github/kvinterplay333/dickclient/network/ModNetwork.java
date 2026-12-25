@@ -1,6 +1,7 @@
 package io.github.kvinterplay333.dickclient.network;
 
 import io.github.kvinterplay333.dickclient.DickClient;
+import io.github.kvinterplay333.dickclient.movement.ServerMovementModule;
 import net.minecraft.network.Connection;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -35,6 +36,9 @@ public final class ModNetwork {
         CHANNEL.registerMessage(1, PermissionResponse.class,
                 PermissionResponse::encode, PermissionResponse::decode, PermissionResponse::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(2, MovementStateRequest.class,
+                MovementStateRequest::encode, MovementStateRequest::decode, MovementStateRequest::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
     }
 
     public static boolean isRemotePresent(Connection connection) {
@@ -43,6 +47,10 @@ public final class ModNetwork {
 
     public static void requestPermissions() {
         CHANNEL.sendToServer(new PermissionRequest());
+    }
+
+    public static void setMovementModuleState(ServerMovementModule module, boolean enabled) {
+        CHANNEL.sendToServer(new MovementStateRequest(module.getId(), enabled));
     }
 
     public static void sendPermissions(ServerPlayer player, int allowedMask) {

@@ -1,5 +1,6 @@
 package io.github.kvinterplay333.dickclient.server;
 
+import io.github.kvinterplay333.dickclient.movement.ServerMovementController;
 import io.github.kvinterplay333.dickclient.permission.ServerPermissions;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -13,7 +14,22 @@ public final class ServerPermissionEvents {
     @SubscribeEvent
     public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            ServerMovementController.clear(player);
             ServerPermissions.remove(player.getUUID());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            ServerMovementController.refresh(player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            ServerMovementController.refresh(player);
         }
     }
 }
