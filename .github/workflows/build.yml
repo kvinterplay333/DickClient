@@ -27,5 +27,13 @@ jobs:
         with:
           gradle-version: '8.8'
 
-      - name: Build
+      - name: Build reobfuscated Forge JAR
         run: gradle build --no-daemon
+
+      - name: Upload built mod JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: DickClient-Forge-1.20.1
+          path: build/libs/*.jar
+          if-no-files-found: error
+          retention-days: 14
