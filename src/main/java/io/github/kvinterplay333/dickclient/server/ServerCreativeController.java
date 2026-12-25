@@ -18,12 +18,23 @@ public final class ServerCreativeController {
     public static void setEnabled(ServerPlayer player, boolean enabled) {
         UUID playerId = player.getUUID();
         if (enabled) {
-            if ((ServerPermissions.getMask(playerId) & ServerFeature.CREATIVE_MODE.getMask()) == 0) return;
+            if (!hasCreativePermission(player)) return;
             PREVIOUS_GAME_MODES.putIfAbsent(playerId, detectGameType(player));
             if (!player.isCreative()) player.setGameMode(GameType.CREATIVE);
         } else {
             restore(player);
         }
+    }
+
+    private static boolean hasCreativePermission(ServerPlayer player) {
+        if ((ServerPermissions.getMask(player.getUUID()) & ServerFeature.CREATIVE_MODE.getMask()) != 0) {
+            return true;
+        }
+        // Only the actual integrated-world owner gets this implicit allowance.
+        var server = player.getServer();
+        var owner = server == null ? null : server.getSingleplayerProfile();
+        return server != null && server.isSingleplayer() && owner != null
+                && owner.getId() != null && owner.getId().equals(player.getUUID());
     }
 
     public static void clear(ServerPlayer player) {
