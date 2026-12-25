@@ -14,6 +14,12 @@ public final class ServerPermissions {
         ALLOWED.merge(playerId, feature.getMask(), (oldMask, newMask) -> oldMask | newMask);
     }
 
+    public static void grantAll(UUID playerId) {
+        int allMask = 0;
+        for (ServerFeature feature : ServerFeature.values()) allMask |= feature.getMask();
+        ALLOWED.put(playerId, allMask);
+    }
+
     public static void revoke(UUID playerId, ServerFeature feature) {
         ALLOWED.computeIfPresent(playerId, (ignored, oldMask) -> {
             int updated = oldMask & ~feature.getMask();
@@ -21,9 +27,15 @@ public final class ServerPermissions {
         });
     }
 
+    public static void revokeAll(UUID playerId) {
+        ALLOWED.remove(playerId);
+    }
+
     public static int getMask(UUID playerId) {
         return ALLOWED.getOrDefault(playerId, 0);
     }
 
-    public static void remove(UUID playerId) { ALLOWED.remove(playerId); }
+    public static void remove(UUID playerId) {
+        ALLOWED.remove(playerId);
+    }
 }

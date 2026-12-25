@@ -15,6 +15,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.util.Arrays;
+import java.util.stream.Stream;
 
 @Mod.EventBusSubscriber(modid = "dickclient", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class ServerPermissionCommands {
@@ -28,7 +29,8 @@ public final class ServerPermissionCommands {
                         .then(Commands.argument("player", EntityArgument.player())
                                 .then(Commands.argument("feature", StringArgumentType.word())
                                         .suggests((context, builder) -> SharedSuggestionProvider.suggest(
-                                                Arrays.stream(ServerFeature.values()).map(ServerFeature::getId), builder))
+                                                Stream.concat(Arrays.stream(ServerFeature.values())
+                                                        .map(ServerFeature::getId), Stream.of("all")), builder))
                                         .executes(context -> updatePermission(
                                                 context.getSource(),
                                                 EntityArgument.getPlayer(context, "player"),
@@ -37,7 +39,8 @@ public final class ServerPermissionCommands {
                         .then(Commands.argument("player", EntityArgument.player())
                                 .then(Commands.argument("feature", StringArgumentType.word())
                                         .suggests((context, builder) -> SharedSuggestionProvider.suggest(
-                                                Arrays.stream(ServerFeature.values()).map(ServerFeature::getId), builder))
+                                                Stream.concat(Arrays.stream(ServerFeature.values())
+                                                        .map(ServerFeature::getId), Stream.of("all")), builder))
                                         .executes(context -> updatePermission(
                                                 context.getSource(),
                                                 EntityArgument.getPlayer(context, "player"),
@@ -51,9 +54,24 @@ public final class ServerPermissionCommands {
             String featureId,
             boolean grant
     ) {
+        if ("all".equalsIgnoreCase(featureId)) {
+            if (grant) {
+                ServerPermissions.grantAll(target.getUUID());
+            } else {
+                ServerMovementController.clear(target);
+                ServerCreativeController.clear(target);
+                ServerPermissions.revokeAll(target.getUUID());
+            }
+            ModNetwork.sendPermissions(target, ServerPermissions.getMask(target.getUUID()));
+            source.sendSuccess(() -> Component.literal("DickClient permissions "
+                    + (grant ? "granted" : "revoked") + ": all for " + target.getGameProfile().getName()), true);
+            return 1;
+        }
+
         ServerFeature feature = ServerFeature.byId(featureId);
         if (feature == null) {
-            source.sendFailure(Component.literal("Unknown feature. Use combat, player, movement or world."));
+            source.sendFailure(Component.literal(
+                    "Unknown feature. Use combat, player, movement, world, creative, command, items or all."));
             return 0;
         }
 
@@ -62,12 +80,13 @@ public final class ServerPermissionCommands {
         } else {
             ServerPermissions.revoke(target.getUUID(), feature);
             ServerMovementController.clearFeatureState(target, feature);
+            if (feature == ServerFeature.CREATIVE_MODE) ServerCreativeController.clear(target);
         }
 
         ModNetwork.sendPermissions(target, ServerPermissions.getMask(target.getUUID()));
-        String action = grant ? "granted" : "revoked";
-        source.sendSuccess(() -> Component.literal("DickClient permission " + action + ": "
-                + feature.getId() + " for " + target.getGameProfile().getName()), true);
+        source.sendSuccess(() -> Component.literal("DickClient permission "
+                + (grant ? "granted" : "revoked") + ": " + feature.getId()
+                + " for " + target.getGameProfile().getName()), true);
         return 1;
     }
 }

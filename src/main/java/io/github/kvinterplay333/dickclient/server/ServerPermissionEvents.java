@@ -15,6 +15,7 @@ public final class ServerPermissionEvents {
     public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             ServerMovementController.clear(player);
+            ServerCreativeController.clear(player);
             ServerPermissions.remove(player.getUUID());
         }
     }

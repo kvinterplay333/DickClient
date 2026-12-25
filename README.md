@@ -4,42 +4,83 @@ Minecraft Forge 1.20.1 client mod targeting Java 17.
 
 ## Functional modules
 
-- Movement: Sprint, Fly, Speed, Step, NoFall
+- Movement: Sprint, Fly, Speed, Step, NoFall, LongJump, Noclip
+- Creative: Creative
 - Render: Zoom
 - Combat: AimAssist, KillAura, TriggerBot, AutoClicker
 - Player: AutoEat, AutoRespawn, AutoTool, AutoTotem, AutoArmor
+- Exploit / Misc: FullCommand, ItemDupe, EnchantPlus
 - HUD: Watermark, ArrayList, Coordinates, FPS Counter, CPS Counter, Ping Counter, Keystrokes, ArmorHUD, Speedometer, SessionInfo, TargetHUD
 
-## Server permissions
+## LAN setup and permissions
 
-Module categories that require owner authorization stay locked until the matching permission group is granted by an operator (permission level 2+):
+Install DickClient on the client and on the Forge server/integrated LAN world. In a LAN world where you are the host/operator, run this once after opening the world to LAN:
+
+```text
+/dickclient grant @s all
+```
+
+This grants the current player all DickClient feature groups for the current connection. To remove them:
+
+```text
+/dickclient revoke @s all
+```
+
+Individual groups can also be granted or revoked:
 
 ```text
 /dickclient grant <player> movement
 /dickclient revoke <player> movement
-/dickclient grant <player> player
-/dickclient revoke <player> player
-/dickclient grant <player> combat
-/dickclient revoke <player> combat
+/dickclient grant <player> creative
+/dickclient revoke <player> creative
+/dickclient grant <player> command
+/dickclient revoke <player> command
+/dickclient grant <player> items
+/dickclient revoke <player> items
 ```
 
-All permission grants are runtime-only. They are cleared when the player disconnects or the server stops.
+The `/dickclient` permission-management command requires normal Minecraft operator permission level 2. Grants are runtime-only and are cleared when the player disconnects or the server stops. No module settings or enabled states are written to files.
 
-### Movement modules
+## Movement
 
-Fly, Speed, Step and NoFall are applied on the server after permission checks.
-- Fly toggles normal vanilla flight ability; double-tap jump to fly.
+Fly, Speed, Step, NoFall, LongJump and Noclip are handled by the server after movement permission is granted:
+- Fly enables vanilla flight ability; double-tap jump to fly.
 - Speed adds a transient movement-speed attribute modifier.
 - Step adds Forge's transient step-height attribute modifier.
-- NoFall cancels LivingFallEvent while the module is active.
+- NoFall cancels server-side fall damage.
+- LongJump boosts horizontal and vertical velocity on server-side jump events.
+- Noclip disables collision for the player on both client and server while active.
 
-The server removes all temporary modifiers and restores the player's previous flight state when the module is disabled, movement permission is revoked, or the player disconnects. The server remains authoritative for movement validation and its own rules.
+Temporary modifiers and flight/no-clip state are restored when the module is disabled, movement permission is revoked, or the player disconnects.
 
-### Combat modules
+## Creative
 
-AimAssist, KillAura, TriggerBot and AutoClicker require the combat group. They use vanilla client interaction methods, normal cooldowns and a maximum 3-block target range. The server still validates reach, line of sight, cooldowns, game mode, permissions and anti-cheat rules.
+Creative switches the player's game mode on the server and records the previous mode. Disabling the module or revoking the creative permission restores that previous mode. The server remains authoritative for the game-mode change.
 
-### Player modules
+## FullCommand
+
+Enable the FullCommand module, then enter commands in chat with the `//Command` prefix:
+
+```text
+//Command gamemode creative NickName
+//Command effect give @s minecraft:haste 60 2
+```
+
+The command is executed by the server as the actual player. The DickClient `command` permission only enables the feature; it does not grant Minecraft operator privileges or bypass vanilla command permission checks. The command therefore works with commands the player is already allowed to use (for example, in a cheats-enabled LAN world where the host is an operator).
+
+## ItemDupe and EnchantPlus
+
+Both modules require the `items` permission and apply changes on the server:
+- ItemDupe sets the held stack count to 999 in the current running session.
+- EnchantPlus applies compatible enchantments to the held item using the selected level (1–32767). Right-click its row in ClickGUI to increase the level before enabling it.
+
+**Minecraft 1.20.1 save limitation:** vanilla ItemStack NBT serializes the `Count` field as a byte. A count of 999 works in memory and over the current LAN session, but cannot be safely persisted by the vanilla 1.20.1 item-stack format. The count may be corrupted or lost after saving/reloading the world. The mod does not patch vanilla item serialization.
+
+## Combat modules
+
+AimAssist, KillAura, TriggerBot and AutoClicker use vanilla client interaction methods, normal cooldowns and a maximum 3-block target range. The server still validates reach, line of sight, cooldowns, game mode, permissions and its own rules.
+
+## Player modules
 
 AutoEat, AutoRespawn, AutoTool, AutoTotem and AutoArmor require the player group:
 - AutoEat uses an edible item from the hotbar or offhand at a configurable food threshold and restores the previous hotbar selection after eating.
@@ -48,9 +89,9 @@ AutoEat, AutoRespawn, AutoTool, AutoTotem and AutoArmor require the player group
 - AutoTotem swaps a totem into the offhand when health plus absorption reaches the configurable threshold.
 - AutoArmor equips better armor from the inventory, comparing defense, toughness and remaining durability. It leaves non-armor chest equipment such as an elytra untouched.
 
-These modules use normal inventory clicks and in-game interactions. They do not forge inventory packets or bypass server validation. The server remains authoritative over inventory contents and equipment changes.
+These modules use normal inventory clicks and in-game interactions.
 
-## Controls
+## ClickGUI controls
 
 - **Numpad 0**: open/close ClickGUI
 - **Left click** a module row: toggle
