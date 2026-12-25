@@ -204,6 +204,11 @@ public final class ClientForgeEvents {
     public static void onKeyInput(InputEvent.Key event) {
         if (event.getAction() != GLFW.GLFW_PRESS) return;
         Minecraft minecraft = Minecraft.getInstance();
+        if (event.getKey() == GLFW.GLFW_KEY_KP_6) {
+            DickClient.MODULES.disableAll();
+            restoreLocalNoClip(minecraft);
+            return;
+        }
         if (minecraft.screen == null && event.getKey() != GLFW.GLFW_KEY_KP_5) {
             DickClient.MODULES.toggleForKey(event.getKey());
         }

@@ -19,6 +19,12 @@ public record PermissionRequest() {
         context.enqueueWork(() -> {
             ServerPlayer sender = context.getSender();
             if (sender != null) {
+                // Automatically authorize the integrated singleplayer owner only.
+                // Other LAN players still require an explicit operator grant.
+                if (sender.getServer() != null && sender.getServer().isSingleplayer()
+                        && sender.hasPermissions(2)) {
+                    ServerPermissions.grantAll(sender.getUUID());
+                }
                 ModNetwork.sendPermissions(sender, ServerPermissions.getMask(sender.getUUID()));
             }
         });
