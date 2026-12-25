@@ -1,18 +1,20 @@
 package io.github.kvinterplay333.dickclient.module;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 /**
- * Base class for client modules.
- *
- * Enabled state is only held in this object's memory. There is deliberately
- * no serialization or disk persistence API.
+ * Base class for modules. Enabled state, keybinds and settings are kept only
+ * in process memory. There is intentionally no serialization API.
  */
 public abstract class Module {
     private final String name;
     private final String description;
     private final Category category;
+    private final List<ModuleSetting> settings = new ArrayList<>();
     private boolean enabled;
+    private int keyCode = -1;
 
     protected Module(String name, String description, Category category) {
         this.name = Objects.requireNonNull(name, "name");
@@ -37,6 +39,23 @@ public abstract class Module {
         return enabled;
     }
 
+    public final int getKeyCode() {
+        return keyCode;
+    }
+
+    public final void setKeyCode(int keyCode) {
+        this.keyCode = keyCode;
+    }
+
+    public final List<ModuleSetting> getSettings() {
+        return List.copyOf(settings);
+    }
+
+    protected final <T extends ModuleSetting> T addSetting(T setting) {
+        settings.add(Objects.requireNonNull(setting, "setting"));
+        return setting;
+    }
+
     public final void toggle() {
         setEnabled(!enabled);
     }
@@ -54,15 +73,9 @@ public abstract class Module {
         }
     }
 
-    /**
-     * Called after the module becomes enabled.
-     */
     protected void onEnable() {
     }
 
-    /**
-     * Called after the module becomes disabled.
-     */
     protected void onDisable() {
     }
 }
