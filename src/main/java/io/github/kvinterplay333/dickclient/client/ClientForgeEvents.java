@@ -1,9 +1,17 @@
 package io.github.kvinterplay333.dickclient.client;
 
 import io.github.kvinterplay333.dickclient.DickClient;
+import io.github.kvinterplay333.dickclient.combat.CombatTargeting;
+import io.github.kvinterplay333.dickclient.client.module.AimAssistModule;
+import io.github.kvinterplay333.dickclient.client.module.AutoClickerModule;
+import io.github.kvinterplay333.dickclient.client.module.KillAuraModule;
+import io.github.kvinterplay333.dickclient.client.module.TriggerBotModule;
 import io.github.kvinterplay333.dickclient.client.module.ZoomModule;
 import io.github.kvinterplay333.dickclient.module.Module;
+import io.github.kvinterplay333.dickclient.network.ModNetwork;
+import io.github.kvinterplay333.dickclient.permission.ClientFeaturePermissions;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.ComputeFovModifierEvent;
@@ -21,15 +29,13 @@ import org.lwjgl.glfw.GLFW;
 )
 public final class ClientForgeEvents {
     private static boolean forcedSprint;
+    private static long nextAutoClickAt;
 
-    private ClientForgeEvents() {
-    }
+    private ClientForgeEvents() {}
 
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) {
-            return;
-        }
+        if (event.phase != TickEvent.Phase.END) return;
 
         Minecraft minecraft = Minecraft.getInstance();
         while (ClientModEvents.OPEN_GUI.consumeClick()) {
@@ -45,6 +51,8 @@ public final class ClientForgeEvents {
             return;
         }
 
+        DickClient.MODULES.disableUnauthorized();
+
         Module sprint = DickClient.MODULES.getModule("Sprint");
         boolean sprintEnabled = sprint != null && sprint.isEnabled();
         if (sprintEnabled) {
@@ -57,19 +65,71 @@ public final class ClientForgeEvents {
                 forcedSprint = true;
             }
         } else if (forcedSprint) {
-            if (!minecraft.options.keySprint.isDown()) {
-                minecraft.player.setSprinting(false);
-            }
+            if (!minecraft.options.keySprint.isDown()) minecraft.player.setSprinting(false);
             forcedSprint = false;
+        }
+
+        // Combat helpers run only in-world, with no GUI open, and only while
+        // the server authorization snapshot grants the combat feature group.
+        if (minecraft.screen != null || minecraft.gameMode == null) return;
+
+        Module aimModule = DickClient.MODULES.getModule("AimAssist");
+        if (aimModule instanceof AimAssistModule aimAssist && aimAssist.isEnabled()) {
+            tickAimAssist(minecraft, aimAssist);
+        }
+
+        Module auraModule = DickClient.MODULES.getModule("KillAura");
+        if (auraModule instanceof KillAuraModule killAura && killAura.isEnabled()) {
+            tickKillAura(minecraft, killAura);
+        }
+
+        Module triggerModule = DickClient.MODULES.getModule("TriggerBot");
+        if (triggerModule instanceof TriggerBotModule && triggerModule.isEnabled()) {
+            LivingEntity target = CombatTargeting.crosshairLivingTarget(minecraft, 3.0D);
+            if (target != null) CombatTargeting.attackVanilla(minecraft, target, 3.0D);
+        }
+
+        Module clickerModule = DickClient.MODULES.getModule("AutoClicker");
+        if (clickerModule instanceof AutoClickerModule autoClicker && autoClicker.isEnabled()) {
+            tickAutoClicker(minecraft, autoClicker);
+        } else {
+            nextAutoClickAt = 0L;
+        }
+    }
+
+    private static void tickAimAssist(Minecraft minecraft, AimAssistModule module) {
+        if (!minecraft.options.keyAttack.isDown()) return;
+        LivingEntity target = CombatTargeting.findBestTarget(minecraft.player, 3.0D, 75.0F);
+        if (target != null) CombatTargeting.rotateToward(minecraft.player, target, module.getTurnSpeed());
+    }
+
+    private static void tickKillAura(Minecraft minecraft, KillAuraModule module) {
+        LivingEntity target = CombatTargeting.findBestTarget(minecraft.player, module.getRange(), 65.0F);
+        if (target == null) return;
+
+        float angle = CombatTargeting.getAngularDistance(minecraft.player, target);
+        CombatTargeting.rotateToward(minecraft.player, target, 18.0F);
+        if (angle <= 12.0F) CombatTargeting.attackVanilla(minecraft, target, module.getRange());
+    }
+
+    private static void tickAutoClicker(Minecraft minecraft, AutoClickerModule module) {
+        if (!minecraft.options.keyAttack.isDown()) {
+            nextAutoClickAt = 0L;
+            return;
+        }
+
+        long now = System.currentTimeMillis();
+        if (now < nextAutoClickAt) return;
+
+        LivingEntity target = CombatTargeting.crosshairLivingTarget(minecraft, 3.0D);
+        if (target != null && CombatTargeting.attackVanilla(minecraft, target, 3.0D)) {
+            nextAutoClickAt = now + Math.max(1L, 1_000L / module.getCps());
         }
     }
 
     @SubscribeEvent
     public static void onKeyInput(InputEvent.Key event) {
-        if (event.getAction() != GLFW.GLFW_PRESS) {
-            return;
-        }
-
+        if (event.getAction() != GLFW.GLFW_PRESS) return;
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.screen == null && event.getKey() != GLFW.GLFW_KEY_KP_0) {
             DickClient.MODULES.toggleForKey(event.getKey());
@@ -78,10 +138,7 @@ public final class ClientForgeEvents {
 
     @SubscribeEvent
     public static void onMouseInput(InputEvent.MouseButton event) {
-        if (event.getAction() != GLFW.GLFW_PRESS || !isEnabled("CPS Counter")) {
-            return;
-        }
-
+        if (event.getAction() != GLFW.GLFW_PRESS || !isEnabled("CPS Counter")) return;
         if (event.getButton() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             ClickTracker.recordLeftClick();
         } else if (event.getButton() == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
@@ -92,7 +149,7 @@ public final class ClientForgeEvents {
     @SubscribeEvent
     public static void onFovModifier(ComputeFovModifierEvent event) {
         Module zoom = DickClient.MODULES.getModule("Zoom");
-        if (zoom instanceof ZoomModule zoomModule && zoom.isEnabled()) {
+        if (zoom instanceof ZoomModule zoomModule && zoomModule.isEnabled()) {
             event.setNewFovModifier(event.getFovModifier() * zoomModule.getMultiplier());
         }
     }
@@ -105,17 +162,25 @@ public final class ClientForgeEvents {
     @SubscribeEvent
     public static void onLoggingIn(ClientPlayerNetworkEvent.LoggingIn event) {
         DickClient.MODULES.disableAll();
+        ClientFeaturePermissions.clear();
         ClickTracker.clear();
         SessionTracker.begin();
         forcedSprint = false;
+        nextAutoClickAt = 0L;
+
+        if (ModNetwork.isRemotePresent(event.getConnection())) {
+            ModNetwork.requestPermissions();
+        }
     }
 
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         DickClient.MODULES.disableAll();
+        ClientFeaturePermissions.clear();
         ClickTracker.clear();
         SessionTracker.end();
         forcedSprint = false;
+        nextAutoClickAt = 0L;
     }
 
     private static boolean isEnabled(String name) {

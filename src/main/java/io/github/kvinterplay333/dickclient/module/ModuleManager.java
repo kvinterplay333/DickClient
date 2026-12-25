@@ -21,10 +21,7 @@ public final class ModuleManager {
     }
 
     public Module getModule(String name) {
-        if (name == null) {
-            return null;
-        }
-        return modules.get(normalize(name));
+        return name == null ? null : modules.get(normalize(name));
     }
 
     public Collection<Module> getModules() {
@@ -34,9 +31,7 @@ public final class ModuleManager {
     public List<Module> getModules(Category category) {
         List<Module> result = new ArrayList<>();
         for (Module module : modules.values()) {
-            if (module.getCategory() == category) {
-                result.add(module);
-            }
+            if (module.getCategory() == category) result.add(module);
         }
         return List.copyOf(result);
     }
@@ -44,31 +39,25 @@ public final class ModuleManager {
     public List<Module> getEnabledModules() {
         List<Module> result = new ArrayList<>();
         for (Module module : modules.values()) {
-            if (module.isEnabled()) {
-                result.add(module);
-            }
+            if (module.isEnabled()) result.add(module);
         }
         return List.copyOf(result);
     }
 
     public void toggleForKey(int keyCode) {
-        if (keyCode < 0) {
-            return;
-        }
+        if (keyCode < 0) return;
         for (Module module : modules.values()) {
-            if (module.getKeyCode() == keyCode) {
-                module.toggle();
-            }
+            if (module.getKeyCode() == keyCode) module.toggle();
         }
     }
 
-    /**
-     * Disables features when switching worlds/servers, while leaving
-     * session-only keybind assignments intact until the game process exits.
-     */
     public void disableAll() {
+        for (Module module : modules.values()) module.setEnabled(false);
+    }
+
+    public void disableUnauthorized() {
         for (Module module : modules.values()) {
-            module.setEnabled(false);
+            if (!module.isAuthorized()) module.setEnabled(false);
         }
     }
 

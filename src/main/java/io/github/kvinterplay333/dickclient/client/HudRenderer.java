@@ -5,7 +5,9 @@ import io.github.kvinterplay333.dickclient.module.Module;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraftforge.client.event.RenderGuiEvent;
 
 import java.util.Comparator;
@@ -13,14 +15,11 @@ import java.util.List;
 import java.util.Locale;
 
 public final class HudRenderer {
-    private HudRenderer() {
-    }
+    private HudRenderer() {}
 
     public static void render(RenderGuiEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.player == null || minecraft.level == null || minecraft.screen instanceof ClickGuiScreen) {
-            return;
-        }
+        if (minecraft.player == null || minecraft.level == null || minecraft.screen instanceof ClickGuiScreen) return;
 
         GuiGraphics graphics = event.getGuiGraphics();
         Font font = minecraft.font;
@@ -32,46 +31,45 @@ public final class HudRenderer {
             drawPanelText(graphics, font, 8, leftY, "DickClient 0.1.0", 0xFF75D7FF);
             leftY += 16;
         }
-
         if (enabled("FPS Counter")) {
             drawPanelText(graphics, font, 8, leftY, "FPS: " + minecraft.getFps(), 0xFFFFFFFF);
             leftY += 16;
         }
-
         if (enabled("Ping Counter")) {
             int ping = -1;
             if (minecraft.getConnection() != null) {
                 var info = minecraft.getConnection().getPlayerInfo(minecraft.player.getUUID());
-                if (info != null) {
-                    ping = info.getLatency();
-                }
+                if (info != null) ping = info.getLatency();
             }
             drawPanelText(graphics, font, 8, leftY, "Ping: " + (ping < 0 ? "—" : ping + " ms"), 0xFFFFFFFF);
             leftY += 16;
         }
-
         if (enabled("Speedometer")) {
             double dx = minecraft.player.getDeltaMovement().x;
             double dz = minecraft.player.getDeltaMovement().z;
             double blocksPerSecond = Math.sqrt(dx * dx + dz * dz) * 20.0D;
-            String speed = String.format(Locale.ROOT, "Speed: %.2f b/s", blocksPerSecond);
-            drawPanelText(graphics, font, 8, leftY, speed, 0xFFFFFFFF);
-            leftY += 16;
+            drawPanelText(graphics, font, 8, leftY,
+                    String.format(Locale.ROOT, "Speed: %.2f b/s", blocksPerSecond), 0xFFFFFFFF);
         }
-
         if (enabled("Coordinates")) {
             var pos = minecraft.player.blockPosition();
-            String coordinates = String.format(Locale.ROOT, "XYZ: %d %d %d", pos.getX(), pos.getY(), pos.getZ());
-            drawPanelText(graphics, font, 8, screenHeight - 18, coordinates, 0xFFFFFFFF);
+            drawPanelText(graphics, font, 8, screenHeight - 18,
+                    String.format(Locale.ROOT, "XYZ: %d %d %d", pos.getX(), pos.getY(), pos.getZ()), 0xFFFFFFFF);
         }
-
         if (enabled("CPS Counter")) {
-            String cps = "CPS: " + ClickTracker.getLeftCps() + " | " + ClickTracker.getRightCps();
-            drawPanelText(graphics, font, 8, screenHeight - 34, cps, 0xFFFFFFFF);
+            drawPanelText(graphics, font, 8, screenHeight - 34,
+                    "CPS: " + ClickTracker.getLeftCps() + " | " + ClickTracker.getRightCps(), 0xFFFFFFFF);
         }
-
         if (enabled("SessionInfo")) {
-            drawPanelText(graphics, font, 8, screenHeight - 50, "Session: " + SessionTracker.getElapsed(), 0xFFFFFFFF);
+            drawPanelText(graphics, font, 8, screenHeight - 50,
+                    "Session: " + SessionTracker.getElapsed(), 0xFFFFFFFF);
+        }
+        if (enabled("TargetHUD") && minecraft.hitResult instanceof EntityHitResult hit
+                && hit.getEntity() instanceof LivingEntity target && target.isAlive()) {
+            String text = String.format(Locale.ROOT, "%s  %.1f / %.1f HP",
+                    target.getName().getString(), target.getHealth(), target.getMaxHealth());
+            int x = (screenWidth - font.width(text)) / 2;
+            drawPanelText(graphics, font, x, screenHeight / 2 + 28, text, 0xFFFFC58A);
         }
 
         if (enabled("ArrayList")) {
@@ -87,14 +85,8 @@ public final class HudRenderer {
                 y += font.lineHeight + 3;
             }
         }
-
-        if (enabled("Keystrokes")) {
-            renderKeystrokes(graphics, minecraft, screenWidth - 74, screenHeight - 70);
-        }
-
-        if (enabled("ArmorHUD")) {
-            renderArmor(graphics, minecraft, screenWidth / 2 - 40, screenHeight - 24);
-        }
+        if (enabled("Keystrokes")) renderKeystrokes(graphics, minecraft, screenWidth - 74, screenHeight - 70);
+        if (enabled("ArmorHUD")) renderArmor(graphics, minecraft, screenWidth / 2 - 40, screenHeight - 24);
     }
 
     private static boolean enabled(String name) {
@@ -125,9 +117,7 @@ public final class HudRenderer {
     private static void renderArmor(GuiGraphics graphics, Minecraft minecraft, int x, int y) {
         int slot = 0;
         for (ItemStack stack : minecraft.player.getArmorSlots()) {
-            if (!stack.isEmpty()) {
-                graphics.renderItem(stack, x + slot * 20, y);
-            }
+            if (!stack.isEmpty()) graphics.renderItem(stack, x + slot * 20, y);
             slot++;
         }
     }
