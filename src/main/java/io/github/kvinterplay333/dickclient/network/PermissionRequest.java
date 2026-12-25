@@ -21,8 +21,10 @@ public record PermissionRequest() {
             if (sender != null) {
                 // Automatically authorize the integrated singleplayer owner only.
                 // Other LAN players still require an explicit operator grant.
-                if (sender.getServer() != null && sender.getServer().isSingleplayer()
-                        && sender.hasPermissions(2)) {
+                var server = sender.getServer();
+                var owner = server == null ? null : server.getSingleplayerProfile();
+                if (server != null && server.isSingleplayer() && owner != null
+                        && owner.getId() != null && owner.getId().equals(sender.getUUID())) {
                     ServerPermissions.grantAll(sender.getUUID());
                 }
                 ModNetwork.sendPermissions(sender, ServerPermissions.getMask(sender.getUUID()));

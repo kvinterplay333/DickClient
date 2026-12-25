@@ -9,8 +9,7 @@ public final class ClientFeaturePermissions {
     public static boolean isAllowed(ServerFeature feature) {
         if (feature == null) return true;
         // The integrated singleplayer owner can use Creative without a grant packet.
-        if (feature == ServerFeature.CREATIVE_MODE
-                && net.minecraft.client.Minecraft.getInstance().hasSingleplayerServer()) {
+        if (net.minecraft.client.Minecraft.getInstance().hasSingleplayerServer()) {
             return true;
         }
         return (allowedMask & feature.getMask()) != 0;

@@ -247,7 +247,7 @@ public final class ClientForgeEvents {
         nextAutoClickAt = 0L;
         localNoClipCaptured = false;
 
-        if (ModNetwork.isRemotePresent(event.getConnection())) {
+        if (minecraft.hasSingleplayerServer() || ModNetwork.isRemotePresent(event.getConnection())) {
             ModNetwork.requestPermissions();
         }
     }
