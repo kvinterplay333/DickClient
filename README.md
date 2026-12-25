@@ -7,38 +7,46 @@ Minecraft Forge 1.20.1 client mod targeting Java 17.
 - Movement: Sprint, Fly, Speed, Step, NoFall
 - Render: Zoom
 - Combat: AimAssist, KillAura, TriggerBot, AutoClicker
+- Player: AutoEat, AutoRespawn, AutoTool
 - HUD: Watermark, ArrayList, Coordinates, FPS Counter, CPS Counter, Ping Counter, Keystrokes, ArmorHUD, Speedometer, SessionInfo, TargetHUD
 
-### Movement authorization
+## Server permissions
 
-Fly, Speed, Step and NoFall are server-authorized features. The client sends a state request when the user enables or disables one. The server verifies that the player was granted the movement feature group before applying anything.
-
-- Fly toggles the normal vanilla flight ability on the server. Double-tap jump to start or stop flying.
-- Speed applies a transient movement-speed attribute modifier on the server.
-- Step applies Forge's transient step-height attribute modifier on the server.
-- NoFall cancels the server's LivingFallEvent while enabled.
-
-The modifiers and flight snapshot are runtime-only. On disconnect, revocation or module disable, the server restores the previous flight state and removes the modifiers. The server remains authoritative for movement validation and its own rules.
-
-Grant movement access from the server console or as an operator (permission level 2+):
+Module categories that require owner authorization stay locked until the matching permission group is granted by an operator (permission level 2+):
 
 ```text
 /dickclient grant <player> movement
 /dickclient revoke <player> movement
-```
-
-The same Forge mod must be installed on the server. Servers without the DickClient network channel can still be joined, but server-dependent modules remain locked. The client does not bypass permission checks or anti-cheat systems.
-
-## Combat authorization
-
-Combat automation is disabled unless the connected server has the DickClient Forge mod and its operator explicitly grants the feature group.
-
-```text
+/dickclient grant <player> player
+/dickclient revoke <player> player
 /dickclient grant <player> combat
 /dickclient revoke <player> combat
 ```
 
-The modules use normal Minecraft client interaction methods and do not spoof reach or send custom attack packets. The server remains authoritative for reach, cooldowns, game mode, permissions and anti-cheat rules.
+All permission grants are runtime-only. They are cleared when the player disconnects or the server stops.
+
+### Movement modules
+
+Fly, Speed, Step and NoFall are applied on the server after permission checks.
+- Fly toggles normal vanilla flight ability; double-tap jump to fly.
+- Speed adds a transient movement-speed attribute modifier.
+- Step adds Forge's transient step-height attribute modifier.
+- NoFall cancels LivingFallEvent while the module is active.
+
+The server removes all temporary modifiers and restores the player's previous flight state when the module is disabled, movement permission is revoked, or the player disconnects. The server remains authoritative for movement validation and its own rules.
+
+### Combat modules
+
+AimAssist, KillAura, TriggerBot and AutoClicker require the combat group. They use vanilla client interaction methods, normal cooldowns and a maximum 3-block target range. The server still validates reach, line of sight, cooldowns, game mode, permissions and anti-cheat rules.
+
+### Player modules
+
+AutoEat, AutoRespawn and AutoTool require the player group:
+- AutoEat uses an edible item from the hotbar or offhand at a configurable food threshold.
+- AutoRespawn respawns after the death screen appears.
+- AutoTool temporarily selects the best breaking-speed item from the hotbar and restores the previous slot when block breaking stops.
+
+They use normal in-game interactions; they do not forge inventory packets or bypass server validation.
 
 ## Controls
 

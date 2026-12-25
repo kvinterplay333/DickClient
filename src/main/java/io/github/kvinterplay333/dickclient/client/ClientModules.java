@@ -3,6 +3,9 @@ package io.github.kvinterplay333.dickclient.client;
 import io.github.kvinterplay333.dickclient.DickClient;
 import io.github.kvinterplay333.dickclient.client.module.AimAssistModule;
 import io.github.kvinterplay333.dickclient.client.module.AutoClickerModule;
+import io.github.kvinterplay333.dickclient.client.module.AutoEatModule;
+import io.github.kvinterplay333.dickclient.client.module.AutoRespawnModule;
+import io.github.kvinterplay333.dickclient.client.module.AutoToolModule;
 import io.github.kvinterplay333.dickclient.client.module.FlyModule;
 import io.github.kvinterplay333.dickclient.client.module.KillAuraModule;
 import io.github.kvinterplay333.dickclient.client.module.NoFallModule;
@@ -34,6 +37,10 @@ public final class ClientModules {
         DickClient.MODULES.register(new KillAuraModule());
         DickClient.MODULES.register(new TriggerBotModule());
         DickClient.MODULES.register(new AutoClickerModule());
+
+        DickClient.MODULES.register(new AutoEatModule());
+        DickClient.MODULES.register(new AutoRespawnModule());
+        DickClient.MODULES.register(new AutoToolModule());
 
         registerHud("Watermark", "Shows the DickClient watermark.");
         registerHud("ArrayList", "Shows currently enabled modules on the right.");
