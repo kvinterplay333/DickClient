@@ -15,6 +15,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraftforge.common.ForgeMod;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientChatEvent;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
@@ -26,6 +29,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.glfw.GLFW;
+import java.util.UUID;
 
 @Mod.EventBusSubscriber(
         modid = DickClient.MOD_ID,
@@ -37,6 +41,12 @@ public final class ClientForgeEvents {
     private static long nextAutoClickAt;
     private static boolean localNoClipCaptured;
     private static boolean previousLocalNoClip;
+    private static final UUID LOCAL_SPEED_ID = UUID.fromString("aa1c74e8-26c2-4c36-9db7-b45bcb4e8a10");
+    private static final UUID LOCAL_STEP_ID = UUID.fromString("f38e87ce-cb3f-4d4d-a2c7-b68c3c0d0b32");
+    private static boolean localFlyCaptured;
+    private static boolean previousMayfly;
+    private static boolean previousFlying;
+    private static float previousFlyingSpeed;
 
     private ClientForgeEvents() {}
 
@@ -61,6 +71,7 @@ public final class ClientForgeEvents {
 
         DickClient.MODULES.disableUnauthorized();
         updateLocalNoClip(minecraft);
+        updateLocalMovement(minecraft);
 
         Module sprint = DickClient.MODULES.getModule("Sprint");
         boolean sprintEnabled = sprint != null && sprint.isEnabled();
@@ -116,6 +127,75 @@ public final class ClientForgeEvents {
         } else if (localNoClipCaptured) {
             minecraft.player.noPhysics = previousLocalNoClip;
             localNoClipCaptured = false;
+        }
+    }
+
+    private static void updateLocalMovement(Minecraft minecraft) {
+        var player = minecraft.player;
+        Module fly = DickClient.MODULES.getModule("Fly");
+        boolean flyEnabled = fly != null && fly.isEnabled();
+        if (flyEnabled) {
+            if (!localFlyCaptured) {
+                previousMayfly = player.getAbilities().mayfly;
+                previousFlying = player.getAbilities().flying;
+                previousFlyingSpeed = player.getAbilities().getFlyingSpeed();
+                localFlyCaptured = true;
+            }
+            player.getAbilities().mayfly = true;
+            player.getAbilities().setFlyingSpeed(Math.max(previousFlyingSpeed, 0.05F));
+        } else {
+            restoreLocalFly(player);
+        }
+
+        Module speed = DickClient.MODULES.getModule("Speed");
+        var speedAttribute = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speedAttribute != null) {
+            if (speed != null && speed.isEnabled()) {
+                if (speedAttribute.getModifier(LOCAL_SPEED_ID) == null) {
+                    speedAttribute.addTransientModifier(new AttributeModifier(
+                            LOCAL_SPEED_ID, "DickClient local Speed", 0.50D,
+                            AttributeModifier.Operation.MULTIPLY_TOTAL));
+                }
+            } else if (speedAttribute.getModifier(LOCAL_SPEED_ID) != null) {
+                speedAttribute.removeModifier(LOCAL_SPEED_ID);
+            }
+        }
+
+        Module step = DickClient.MODULES.getModule("Step");
+        var stepAttribute = player.getAttribute(ForgeMod.STEP_HEIGHT_ADDITION.get());
+        if (stepAttribute != null) {
+            if (step != null && step.isEnabled()) {
+                if (stepAttribute.getModifier(LOCAL_STEP_ID) == null) {
+                    stepAttribute.addTransientModifier(new AttributeModifier(
+                            LOCAL_STEP_ID, "DickClient local Step", 1.0D,
+                            AttributeModifier.Operation.ADDITION));
+                }
+            } else if (stepAttribute.getModifier(LOCAL_STEP_ID) != null) {
+                stepAttribute.removeModifier(LOCAL_STEP_ID);
+            }
+        }
+    }
+
+    private static void restoreLocalFly(net.minecraft.client.player.LocalPlayer player) {
+        if (!localFlyCaptured || player == null) return;
+        if (!player.isCreative() && !player.isSpectator()) {
+            player.getAbilities().mayfly = previousMayfly;
+            player.getAbilities().flying = previousFlying && previousMayfly;
+            player.getAbilities().setFlyingSpeed(previousFlyingSpeed);
+        }
+        localFlyCaptured = false;
+    }
+
+    private static void restoreLocalMovement(Minecraft minecraft) {
+        restoreLocalFly(minecraft.player);
+        if (minecraft.player == null) return;
+        var speedAttribute = minecraft.player.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speedAttribute != null && speedAttribute.getModifier(LOCAL_SPEED_ID) != null) {
+            speedAttribute.removeModifier(LOCAL_SPEED_ID);
+        }
+        var stepAttribute = minecraft.player.getAttribute(ForgeMod.STEP_HEIGHT_ADDITION.get());
+        if (stepAttribute != null && stepAttribute.getModifier(LOCAL_STEP_ID) != null) {
+            stepAttribute.removeModifier(LOCAL_STEP_ID);
         }
     }
 
@@ -207,6 +287,7 @@ public final class ClientForgeEvents {
         if (event.getKey() == GLFW.GLFW_KEY_KP_6) {
             DickClient.MODULES.disableAll();
             restoreLocalNoClip(minecraft);
+            restoreLocalMovement(minecraft);
             return;
         }
         if (minecraft.screen == null && event.getKey() != GLFW.GLFW_KEY_KP_5) {
@@ -257,6 +338,7 @@ public final class ClientForgeEvents {
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         Minecraft minecraft = Minecraft.getInstance();
         restoreLocalNoClip(minecraft);
+        restoreLocalMovement(minecraft);
         DickClient.MODULES.disableAll();
         ClientFeaturePermissions.clear();
         ClickTracker.clear();
