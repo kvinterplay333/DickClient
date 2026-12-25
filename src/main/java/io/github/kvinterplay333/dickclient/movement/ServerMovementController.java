@@ -87,7 +87,7 @@ public final class ServerMovementController {
 
         if (enabled) {
             FLIGHT_SNAPSHOTS.computeIfAbsent(id,
-                    ignored -> new FlightSnapshot(abilities.mayfly, abilities.flying, abilities.flyingSpeed));
+                    ignored -> new FlightSnapshot(abilities.mayfly, abilities.flying, abilities.getFlyingSpeed()));
             boolean changed = !abilities.mayfly;
             abilities.mayfly = true;
             if (changed) {
@@ -105,7 +105,7 @@ public final class ServerMovementController {
         if (!player.isCreative() && !player.isSpectator()) {
             abilities.mayfly = snapshot.mayfly();
             abilities.flying = snapshot.flying() && snapshot.mayfly();
-            abilities.flyingSpeed = snapshot.flyingSpeed();
+            abilities.setFlyingSpeed(snapshot.flyingSpeed());
             if (!abilities.mayfly) {
                 abilities.flying = false;
             }
