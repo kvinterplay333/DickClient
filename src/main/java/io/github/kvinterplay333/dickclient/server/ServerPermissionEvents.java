@@ -16,6 +16,7 @@ public final class ServerPermissionEvents {
         if (event.getEntity() instanceof ServerPlayer player) {
             ServerMovementController.clear(player);
             ServerCreativeController.clear(player);
+            ServerDamageController.clear(player);
             ServerPermissions.remove(player.getUUID());
         }
     }

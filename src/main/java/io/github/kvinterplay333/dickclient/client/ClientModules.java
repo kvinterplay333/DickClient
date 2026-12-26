@@ -11,7 +11,6 @@ import io.github.kvinterplay333.dickclient.client.module.AutoToolModule;
 import io.github.kvinterplay333.dickclient.client.module.CreativeModule;
 import io.github.kvinterplay333.dickclient.client.module.EnchantPlusModule;
 import io.github.kvinterplay333.dickclient.client.module.FlyModule;
-import io.github.kvinterplay333.dickclient.client.module.FullCommandModule;
 import io.github.kvinterplay333.dickclient.client.module.ItemDupeModule;
 import io.github.kvinterplay333.dickclient.client.module.KillAuraModule;
 import io.github.kvinterplay333.dickclient.client.module.LongJumpModule;
@@ -57,7 +56,6 @@ public final class ClientModules {
         DickClient.MODULES.register(new AutoArmorModule());
 
         DickClient.MODULES.register(new CreativeModule());
-        DickClient.MODULES.register(new FullCommandModule());
         DickClient.MODULES.register(new ItemDupeModule());
         DickClient.MODULES.register(new EnchantPlusModule());
 

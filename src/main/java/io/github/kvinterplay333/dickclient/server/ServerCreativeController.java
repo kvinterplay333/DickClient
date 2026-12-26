@@ -2,6 +2,7 @@ package io.github.kvinterplay333.dickclient.server;
 
 import io.github.kvinterplay333.dickclient.permission.ServerFeature;
 import io.github.kvinterplay333.dickclient.permission.ServerPermissions;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
 
@@ -18,7 +19,11 @@ public final class ServerCreativeController {
     public static void setEnabled(ServerPlayer player, boolean enabled) {
         UUID playerId = player.getUUID();
         if (enabled) {
-            if (!hasCreativePermission(player)) return;
+            if (!hasCreativePermission(player)) {
+                player.sendSystemMessage(Component.literal(
+                        "Creative: the LAN host has not granted creative permission. Local preview only."));
+                return;
+            }
             PREVIOUS_GAME_MODES.putIfAbsent(playerId, detectGameType(player));
             if (!player.isCreative()) player.setGameMode(GameType.CREATIVE);
         } else {
@@ -30,7 +35,6 @@ public final class ServerCreativeController {
         if ((ServerPermissions.getMask(player.getUUID()) & ServerFeature.CREATIVE_MODE.getMask()) != 0) {
             return true;
         }
-        // Only the actual integrated-world owner gets this implicit allowance.
         var server = player.getServer();
         var owner = server == null ? null : server.getSingleplayerProfile();
         return server != null && server.isSingleplayer() && owner != null

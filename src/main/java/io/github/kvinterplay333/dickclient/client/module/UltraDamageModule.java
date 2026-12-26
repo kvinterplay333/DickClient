@@ -9,7 +9,7 @@ public final class UltraDamageModule extends Module {
             new NumberSetting("Damage multiplier", 2.0D, 1.0D, 10.0D, 0.5D));
 
     public UltraDamageModule() {
-        super("UltraDamage", "Changes the local attack-damage attribute; multiplayer servers calculate damage themselves.",
+        super("UltraDamage", "Applies a server-side attack damage multiplier when the LAN host allows combat automation.",
                 Category.COMBAT);
     }
 

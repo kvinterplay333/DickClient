@@ -60,6 +60,7 @@ public final class ServerPermissionCommands {
             } else {
                 ServerMovementController.clear(target);
                 ServerCreativeController.clear(target);
+                ServerDamageController.clear(target);
                 ServerPermissions.revokeAll(target.getUUID());
             }
             ModNetwork.sendPermissions(target, ServerPermissions.getMask(target.getUUID()));
@@ -71,7 +72,7 @@ public final class ServerPermissionCommands {
         ServerFeature feature = ServerFeature.byId(featureId);
         if (feature == null) {
             source.sendFailure(Component.literal(
-                    "Unknown feature. Use combat, player, movement, world, creative, command, items or all."));
+                    "Unknown feature. Use combat, player, movement, world, creative, items or all."));
             return 0;
         }
 
@@ -81,6 +82,7 @@ public final class ServerPermissionCommands {
             ServerPermissions.revoke(target.getUUID(), feature);
             ServerMovementController.clearFeatureState(target, feature);
             if (feature == ServerFeature.CREATIVE_MODE) ServerCreativeController.clear(target);
+            if (feature == ServerFeature.COMBAT_AUTOMATION) ServerDamageController.clear(target);
         }
 
         ModNetwork.sendPermissions(target, ServerPermissions.getMask(target.getUUID()));

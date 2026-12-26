@@ -6,7 +6,6 @@ public enum ServerFeature {
     MOVEMENT_AUTOMATION("movement"),
     WORLD_AUTOMATION("world"),
     CREATIVE_MODE("creative"),
-    COMMAND_EXECUTION("command"),
     ITEM_MODIFICATION("items");
 
     private final String id;

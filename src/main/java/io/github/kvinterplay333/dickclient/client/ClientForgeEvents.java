@@ -1,34 +1,38 @@
 package io.github.kvinterplay333.dickclient.client;
 
-import com.mojang.brigadier.arguments.StringArgumentType;
 import io.github.kvinterplay333.dickclient.DickClient;
 import io.github.kvinterplay333.dickclient.combat.CombatTargeting;
 import io.github.kvinterplay333.dickclient.client.module.AimAssistModule;
 import io.github.kvinterplay333.dickclient.client.module.AutoClickerModule;
+import io.github.kvinterplay333.dickclient.client.module.CreativeModule;
+import io.github.kvinterplay333.dickclient.client.module.FlyModule;
 import io.github.kvinterplay333.dickclient.client.module.KillAuraModule;
+import io.github.kvinterplay333.dickclient.client.module.SpeedModule;
+import io.github.kvinterplay333.dickclient.client.module.StepModule;
 import io.github.kvinterplay333.dickclient.client.module.TriggerBotModule;
+import io.github.kvinterplay333.dickclient.client.module.UltraDamageModule;
 import io.github.kvinterplay333.dickclient.client.module.ZoomModule;
 import io.github.kvinterplay333.dickclient.module.Module;
 import io.github.kvinterplay333.dickclient.network.ModNetwork;
 import io.github.kvinterplay333.dickclient.permission.ClientFeaturePermissions;
 import net.minecraft.client.Minecraft;
-import net.minecraft.commands.Commands;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraftforge.common.ForgeMod;
+import net.minecraft.world.level.GameType;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.ClientChatEvent;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.ComputeFovModifierEvent;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.RenderGuiEvent;
-import net.minecraftforge.client.event.RegisterClientCommandsEvent;
+import net.minecraftforge.common.ForgeMod;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.glfw.GLFW;
+
 import java.util.UUID;
 
 @Mod.EventBusSubscriber(
@@ -47,6 +51,14 @@ public final class ClientForgeEvents {
     private static boolean previousMayfly;
     private static boolean previousFlying;
     private static float previousFlyingSpeed;
+    private static boolean localCreativeCaptured;
+    private static GameType previousLocalGameType;
+    private static boolean previousInstabuild;
+    private static boolean previousMayBuild;
+    private static boolean creativePreviousMayfly;
+    private static boolean creativePreviousFlying;
+    private static float creativePreviousFlyingSpeed;
+    private static double lastDamageMultiplierSent = Double.NaN;
 
     private ClientForgeEvents() {}
 
@@ -56,15 +68,15 @@ public final class ClientForgeEvents {
 
         Minecraft minecraft = Minecraft.getInstance();
         while (ClientModEvents.OPEN_GUI.consumeClick()) {
-            if (minecraft.screen instanceof ClickGuiScreen) {
-                minecraft.setScreen(null);
-            } else if (minecraft.screen == null) {
-                minecraft.setScreen(new ClickGuiScreen());
-            }
+            if (minecraft.screen instanceof ClickGuiScreen) minecraft.setScreen(null);
+            else if (minecraft.screen == null) minecraft.setScreen(new ClickGuiScreen());
         }
 
         if (minecraft.player == null) {
             localNoClipCaptured = false;
+            localFlyCaptured = false;
+            localCreativeCaptured = false;
+            lastDamageMultiplierSent = Double.NaN;
             forcedSprint = false;
             return;
         }
@@ -72,6 +84,8 @@ public final class ClientForgeEvents {
         DickClient.MODULES.disableUnauthorized();
         updateLocalNoClip(minecraft);
         updateLocalMovement(minecraft);
+        updateLocalCreative(minecraft);
+        syncUltraDamage();
 
         Module sprint = DickClient.MODULES.getModule("Sprint");
         boolean sprintEnabled = sprint != null && sprint.isEnabled();
@@ -102,9 +116,9 @@ public final class ClientForgeEvents {
         }
 
         Module triggerModule = DickClient.MODULES.getModule("TriggerBot");
-        if (triggerModule instanceof TriggerBotModule && triggerModule.isEnabled()) {
-            LivingEntity target = CombatTargeting.crosshairLivingTarget(minecraft, 3.0D);
-            if (target != null) CombatTargeting.attackVanilla(minecraft, target, 3.0D);
+        if (triggerModule instanceof TriggerBotModule triggerBot && triggerBot.isEnabled()) {
+            LivingEntity target = CombatTargeting.crosshairLivingTarget(minecraft, triggerBot.getRange());
+            if (target != null) CombatTargeting.attackVanilla(minecraft, target, triggerBot.getRange());
         }
 
         Module clickerModule = DickClient.MODULES.getModule("AutoClicker");
@@ -115,9 +129,16 @@ public final class ClientForgeEvents {
         }
     }
 
+    @SubscribeEvent
+    public static void onLocalPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.START || event.player != Minecraft.getInstance().player) return;
+        updateLocalNoClip(Minecraft.getInstance());
+    }
+
     private static void updateLocalNoClip(Minecraft minecraft) {
+        if (minecraft.player == null) return;
         Module module = DickClient.MODULES.getModule("Noclip");
-        boolean shouldNoClip = module != null && module.isEnabled() && module.isAuthorized();
+        boolean shouldNoClip = module != null && module.isEnabled();
         if (shouldNoClip) {
             if (!localNoClipCaptured) {
                 previousLocalNoClip = minecraft.player.noPhysics;
@@ -131,10 +152,9 @@ public final class ClientForgeEvents {
     }
 
     private static void updateLocalMovement(Minecraft minecraft) {
-        var player = minecraft.player;
+        LocalPlayer player = minecraft.player;
         Module fly = DickClient.MODULES.getModule("Fly");
-        boolean flyEnabled = fly != null && fly.isEnabled();
-        if (flyEnabled) {
+        if (fly instanceof FlyModule && fly.isEnabled()) {
             if (!localFlyCaptured) {
                 previousMayfly = player.getAbilities().mayfly;
                 previousFlying = player.getAbilities().flying;
@@ -142,7 +162,7 @@ public final class ClientForgeEvents {
                 localFlyCaptured = true;
             }
             player.getAbilities().mayfly = true;
-            player.getAbilities().setFlyingSpeed(Math.max(previousFlyingSpeed, 0.05F));
+            player.getAbilities().setFlyingSpeed(((FlyModule) fly).getFlySpeed());
         } else {
             restoreLocalFly(player);
         }
@@ -150,10 +170,13 @@ public final class ClientForgeEvents {
         Module speed = DickClient.MODULES.getModule("Speed");
         var speedAttribute = player.getAttribute(Attributes.MOVEMENT_SPEED);
         if (speedAttribute != null) {
-            if (speed != null && speed.isEnabled()) {
-                if (speedAttribute.getModifier(LOCAL_SPEED_ID) == null) {
+            if (speed instanceof SpeedModule speedModule && speed.isEnabled()) {
+                double amount = speedModule.getBoost();
+                AttributeModifier existing = speedAttribute.getModifier(LOCAL_SPEED_ID);
+                if (existing == null || existing.getAmount() != amount) {
+                    if (existing != null) speedAttribute.removeModifier(LOCAL_SPEED_ID);
                     speedAttribute.addTransientModifier(new AttributeModifier(
-                            LOCAL_SPEED_ID, "DickClient local Speed", 0.50D,
+                            LOCAL_SPEED_ID, "DickClient local Speed", amount,
                             AttributeModifier.Operation.MULTIPLY_TOTAL));
                 }
             } else if (speedAttribute.getModifier(LOCAL_SPEED_ID) != null) {
@@ -164,10 +187,13 @@ public final class ClientForgeEvents {
         Module step = DickClient.MODULES.getModule("Step");
         var stepAttribute = player.getAttribute(ForgeMod.STEP_HEIGHT_ADDITION.get());
         if (stepAttribute != null) {
-            if (step != null && step.isEnabled()) {
-                if (stepAttribute.getModifier(LOCAL_STEP_ID) == null) {
+            if (step instanceof StepModule stepModule && step.isEnabled()) {
+                double amount = stepModule.getExtraHeight();
+                AttributeModifier existing = stepAttribute.getModifier(LOCAL_STEP_ID);
+                if (existing == null || existing.getAmount() != amount) {
+                    if (existing != null) stepAttribute.removeModifier(LOCAL_STEP_ID);
                     stepAttribute.addTransientModifier(new AttributeModifier(
-                            LOCAL_STEP_ID, "DickClient local Step", 1.0D,
+                            LOCAL_STEP_ID, "DickClient local Step", amount,
                             AttributeModifier.Operation.ADDITION));
                 }
             } else if (stepAttribute.getModifier(LOCAL_STEP_ID) != null) {
@@ -176,7 +202,52 @@ public final class ClientForgeEvents {
         }
     }
 
-    private static void restoreLocalFly(net.minecraft.client.player.LocalPlayer player) {
+    private static void updateLocalCreative(Minecraft minecraft) {
+        LocalPlayer player = minecraft.player;
+        Module creative = DickClient.MODULES.getModule("Creative");
+        boolean enabled = creative instanceof CreativeModule && creative.isEnabled();
+        if (enabled) {
+            if (!localCreativeCaptured) {
+                previousLocalGameType = minecraft.gameMode == null
+                        ? GameType.SURVIVAL : minecraft.gameMode.getPlayerMode();
+                previousInstabuild = player.getAbilities().instabuild;
+                previousMayBuild = player.getAbilities().mayBuild;
+                creativePreviousMayfly = player.getAbilities().mayfly;
+                creativePreviousFlying = player.getAbilities().flying;
+                creativePreviousFlyingSpeed = player.getAbilities().getFlyingSpeed();
+                localCreativeCaptured = true;
+            }
+
+            if (minecraft.gameMode != null && minecraft.gameMode.getPlayerMode() != GameType.CREATIVE) {
+                minecraft.gameMode.setLocalMode(GameType.CREATIVE);
+            }
+            player.getAbilities().instabuild = true;
+            player.getAbilities().mayBuild = true;
+            player.getAbilities().mayfly = true;
+        } else {
+            restoreLocalCreative(minecraft);
+        }
+    }
+
+    private static void restoreLocalCreative(Minecraft minecraft) {
+        if (!localCreativeCaptured) return;
+        if (minecraft.gameMode != null && previousLocalGameType != null) {
+            minecraft.gameMode.setLocalMode(previousLocalGameType);
+        }
+        if (minecraft.player != null) {
+            minecraft.player.getAbilities().instabuild = previousInstabuild;
+            minecraft.player.getAbilities().mayBuild = previousMayBuild;
+            if (!minecraft.player.isCreative() && !minecraft.player.isSpectator()) {
+                minecraft.player.getAbilities().mayfly = creativePreviousMayfly;
+                minecraft.player.getAbilities().flying = creativePreviousFlying && creativePreviousMayfly;
+                minecraft.player.getAbilities().setFlyingSpeed(creativePreviousFlyingSpeed);
+            }
+        }
+        localCreativeCaptured = false;
+        previousLocalGameType = null;
+    }
+
+    private static void restoreLocalFly(LocalPlayer player) {
         if (!localFlyCaptured || player == null) return;
         if (!player.isCreative() && !player.isSpectator()) {
             player.getAbilities().mayfly = previousMayfly;
@@ -199,55 +270,19 @@ public final class ClientForgeEvents {
         }
     }
 
-    private static void restoreLocalNoClip(Minecraft minecraft) {
-        if (localNoClipCaptured && minecraft.player != null) {
-            minecraft.player.noPhysics = previousLocalNoClip;
-        }
-        localNoClipCaptured = false;
-    }
-
-    @SubscribeEvent
-    public static void registerFullCommandAlias(RegisterClientCommandsEvent event) {
-        // ChatScreen removes one leading slash before forwarding a command.
-        // Registering this literal makes the user's exact //Command prefix resolve locally.
-        event.getDispatcher().register(Commands.literal("/Command")
-                .then(Commands.argument("command", StringArgumentType.greedyString())
-                        .executes(context -> dispatchFullCommand(
-                                StringArgumentType.getString(context, "command")))));
-    }
-
-    @SubscribeEvent
-    public static void onClientChat(ClientChatEvent event) {
-        String message = event.getMessage();
-        if (message == null || !message.startsWith("//Command")) return;
-        event.setCanceled(true);
-        dispatchFullCommand(message.substring("//Command".length()).trim());
-    }
-
-    private static int dispatchFullCommand(String command) {
-        Minecraft minecraft = Minecraft.getInstance();
-        Module module = DickClient.MODULES.getModule("FullCommand");
-        if (module == null || !module.isEnabled() || !module.isAuthorized()) {
-            if (minecraft.player != null) {
-                minecraft.player.displayClientMessage(Component.literal(
-                        "FullCommand is disabled or not authorized. Enable it and ask the LAN host for command permission."),
-                        false);
+    private static void syncUltraDamage() {
+        Module module = DickClient.MODULES.getModule("UltraDamage");
+        if (module instanceof UltraDamageModule damage && damage.isEnabled()) {
+            double multiplier = damage.getMultiplier();
+            if (!Double.isFinite(lastDamageMultiplierSent)
+                    || Math.abs(lastDamageMultiplierSent - multiplier) > 0.0001D) {
+                ModNetwork.setUltraDamageState(true, multiplier);
+                lastDamageMultiplierSent = multiplier;
             }
-            return 0;
+        } else if (Double.isFinite(lastDamageMultiplierSent)) {
+            ModNetwork.setUltraDamageState(false, 1.0D);
+            lastDamageMultiplierSent = Double.NaN;
         }
-
-        command = command == null ? "" : command.trim();
-        if (command.isEmpty() || command.length() > 2048
-                || command.indexOf('\n') >= 0 || command.indexOf('\r') >= 0) {
-            if (minecraft.player != null) {
-                minecraft.player.displayClientMessage(Component.literal(
-                        "Usage: //Command gamemode creative NickName"), false);
-            }
-            return 0;
-        }
-
-        ModNetwork.sendFullCommand(command);
-        return 1;
     }
 
     private static void tickAimAssist(Minecraft minecraft, AimAssistModule module) {
@@ -261,7 +296,7 @@ public final class ClientForgeEvents {
         if (target == null) return;
 
         float angle = CombatTargeting.getAngularDistance(minecraft.player, target);
-        CombatTargeting.rotateToward(minecraft.player, target, 18.0F);
+        CombatTargeting.rotateToward(minecraft.player, target, module.getTurnSpeed());
         if (angle <= 12.0F) CombatTargeting.attackVanilla(minecraft, target, module.getRange());
     }
 
@@ -287,6 +322,7 @@ public final class ClientForgeEvents {
         if (event.getKey() == GLFW.GLFW_KEY_KP_6) {
             DickClient.MODULES.disableAll();
             restoreLocalNoClip(minecraft);
+            restoreLocalCreative(minecraft);
             restoreLocalMovement(minecraft);
             return;
         }
@@ -295,14 +331,18 @@ public final class ClientForgeEvents {
         }
     }
 
+    private static void restoreLocalNoClip(Minecraft minecraft) {
+        if (localNoClipCaptured && minecraft.player != null) {
+            minecraft.player.noPhysics = previousLocalNoClip;
+        }
+        localNoClipCaptured = false;
+    }
+
     @SubscribeEvent
     public static void onMouseInput(InputEvent.MouseButton event) {
         if (event.getAction() != GLFW.GLFW_PRESS || !isEnabled("CPS Counter")) return;
-        if (event.getButton() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-            ClickTracker.recordLeftClick();
-        } else if (event.getButton() == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
-            ClickTracker.recordRightClick();
-        }
+        if (event.getButton() == GLFW.GLFW_MOUSE_BUTTON_LEFT) ClickTracker.recordLeftClick();
+        else if (event.getButton() == GLFW.GLFW_MOUSE_BUTTON_RIGHT) ClickTracker.recordRightClick();
     }
 
     @SubscribeEvent
@@ -328,7 +368,9 @@ public final class ClientForgeEvents {
         forcedSprint = false;
         nextAutoClickAt = 0L;
         localNoClipCaptured = false;
-
+        localFlyCaptured = false;
+        localCreativeCaptured = false;
+        lastDamageMultiplierSent = Double.NaN;
         if (minecraft.hasSingleplayerServer() || ModNetwork.isRemotePresent(event.getConnection())) {
             ModNetwork.requestPermissions();
         }
@@ -338,6 +380,7 @@ public final class ClientForgeEvents {
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         Minecraft minecraft = Minecraft.getInstance();
         restoreLocalNoClip(minecraft);
+        restoreLocalCreative(minecraft);
         restoreLocalMovement(minecraft);
         DickClient.MODULES.disableAll();
         ClientFeaturePermissions.clear();
@@ -345,6 +388,7 @@ public final class ClientForgeEvents {
         SessionTracker.end();
         forcedSprint = false;
         nextAutoClickAt = 0L;
+        lastDamageMultiplierSent = Double.NaN;
     }
 
     private static boolean isEnabled(String name) {

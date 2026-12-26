@@ -11,11 +11,11 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 import java.util.Optional;
+import java.util.function.Predicate;
 
 public final class ModNetwork {
     private static final String PROTOCOL = "1";
-    private static final java.util.function.Predicate<String> OPTIONAL_PROTOCOL =
-            NetworkRegistry.acceptMissingOr(PROTOCOL);
+    private static final Predicate<String> OPTIONAL_PROTOCOL = NetworkRegistry.acceptMissingOr(PROTOCOL);
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(DickClient.MOD_ID, "permissions"),
@@ -42,11 +42,11 @@ public final class ModNetwork {
         CHANNEL.registerMessage(3, CreativeModeRequest.class,
                 CreativeModeRequest::encode, CreativeModeRequest::decode, CreativeModeRequest::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
-        CHANNEL.registerMessage(4, FullCommandRequest.class,
-                FullCommandRequest::encode, FullCommandRequest::decode, FullCommandRequest::handle,
-                Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(5, ItemUtilityRequest.class,
                 ItemUtilityRequest::encode, ItemUtilityRequest::decode, ItemUtilityRequest::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(6, UltraDamageRequest.class,
+                UltraDamageRequest::encode, UltraDamageRequest::decode, UltraDamageRequest::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
     }
 
@@ -66,16 +66,16 @@ public final class ModNetwork {
         CHANNEL.sendToServer(new CreativeModeRequest(enabled));
     }
 
-    public static void sendFullCommand(String command) {
-        CHANNEL.sendToServer(new FullCommandRequest(command));
+    public static void setUltraDamageState(boolean enabled, double multiplier) {
+        CHANNEL.sendToServer(new UltraDamageRequest(enabled, multiplier));
     }
 
-    public static void requestItemDupe() {
-        CHANNEL.sendToServer(new ItemUtilityRequest("dupe", 0));
+    public static void requestItemDupe(int count) {
+        CHANNEL.sendToServer(new ItemUtilityRequest("dupe", count, ""));
     }
 
-    public static void requestEnchantPlus(int level) {
-        CHANNEL.sendToServer(new ItemUtilityRequest("enchant", level));
+    public static void requestEnchantPlus(String enchantmentId, int level) {
+        CHANNEL.sendToServer(new ItemUtilityRequest("enchant", level, enchantmentId));
     }
 
     public static void sendPermissions(ServerPlayer player, int allowedMask) {

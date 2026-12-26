@@ -7,108 +7,54 @@ Minecraft Forge 1.20.1 client mod targeting Java 17.
 - Movement: Sprint, Fly, Speed, Step, NoFall, LongJump, Noclip
 - Creative: Creative
 - Render: Zoom
-- Combat: AimAssist, KillAura, TriggerBot, AutoClicker
+- Combat: AimAssist, KillAura, TriggerBot, AutoClicker, UltraDamage
 - Player: AutoEat, AutoRespawn, AutoTool, AutoTotem, AutoArmor
-- Exploit / Misc: FullCommand, ItemDupe, EnchantPlus
+- Misc: ItemDupe, EnchantPlus
 - HUD: Watermark, ArrayList, Coordinates, FPS Counter, CPS Counter, Ping Counter, Keystrokes, ArmorHUD, Speedometer, SessionInfo, TargetHUD
 
 ## LAN setup and permissions
 
-Install DickClient on the client and on the Forge server/integrated LAN world. In a LAN world where you are the host/operator, run this once after opening the world to LAN:
+Install DickClient on the client and on the Forge server/integrated LAN world. The LAN host/operator controls server-side feature permissions with the server-only `/dickclient grant` and `/dickclient revoke` commands (operator level 2). For example:
 
 ```text
-/dickclient grant @s all
+/dickclient grant <player> all
+/dickclient revoke <player> all
 ```
 
-This grants the current player all DickClient feature groups for the current connection. To remove them:
+Individual groups are `combat`, `player`, `movement`, `world`, `creative` and `items`. Grants are runtime-only and clear when the player disconnects or the server stops. These admin commands are not exposed as a client command-execution module; the former FullCommand and `//Command` feature has been removed from the client GUI.
 
-```text
-/dickclient revoke @s all
-```
+## Creative and local movement
 
-Individual groups can also be granted or revoked:
+Creative requests a real game-mode change from the server and also displays a local Creative preview. The server applies real GM1 only when the LAN host has granted the `creative` permission. A client-only preview cannot force a remote server to accept block breaking, item spawning, or inventory changes.
 
-```text
-/dickclient grant <player> movement
-/dickclient revoke <player> movement
-/dickclient grant <player> creative
-/dickclient revoke <player> creative
-/dickclient grant <player> command
-/dickclient revoke <player> command
-/dickclient grant <player> items
-/dickclient revoke <player> items
-```
-
-The `/dickclient` permission-management command requires normal Minecraft operator permission level 2. Grants are runtime-only and are cleared when the player disconnects or the server stops. No module settings or enabled states are written to files.
-
-## Movement
-
-Fly, Speed, Step, NoFall, LongJump and Noclip are handled by the server after movement permission is granted:
-- Fly enables vanilla flight ability; double-tap jump to fly.
-- Speed adds a transient movement-speed attribute modifier.
-- Step adds Forge's transient step-height attribute modifier.
-- NoFall cancels server-side fall damage.
-- LongJump boosts horizontal and vertical velocity on server-side jump events.
-- Noclip disables collision for the player on both client and server while active.
-
-Temporary modifiers and flight/no-clip state are restored when the module is disabled, movement permission is revoked, or the player disconnects.
-
-## Creative
-
-Creative switches the player's game mode on the server and records the previous mode. Disabling the module or revoking the creative permission restores that previous mode. The server remains authoritative for the game-mode change.
-
-## FullCommand
-
-Enable the FullCommand module, then enter commands in chat with the `//Command` prefix:
-
-```text
-//Command gamemode creative NickName
-//Command effect give @s minecraft:haste 60 2
-```
-
-The command is executed by the server as the actual player. The DickClient `command` permission only enables the feature; it does not grant Minecraft operator privileges or bypass vanilla command permission checks. The command therefore works with commands the player is already allowed to use (for example, in a cheats-enabled LAN world where the host is an operator).
+Fly, Speed, Step and Noclip provide local player-side effects. Remote servers can correct or reject movement. Server-authoritative movement features such as NoFall and LongJump still depend on server permission.
 
 ## ItemDupe and EnchantPlus
 
-Both modules require the `items` permission and apply changes on the server:
-- ItemDupe sets the held stack count to 999 in the current running session.
-- EnchantPlus applies compatible enchantments to the held item using the selected level (1–32767). Right-click its row in ClickGUI to increase the level before enabling it.
+Both modules require the `items` permission:
+- ItemDupe sets the held stack to the selected count from 1 to 999.
+- EnchantPlus applies one selected enchantment and level (1–32767) to the held item. Pick the enchantment on its slider and set the level on the second slider.
 
-**Minecraft 1.20.1 save limitation:** vanilla ItemStack NBT serializes the `Count` field as a byte. A count of 999 works in memory and over the current LAN session, but cannot be safely persisted by the vanilla 1.20.1 item-stack format. The count may be corrupted or lost after saving/reloading the world. The mod does not patch vanilla item serialization.
+**Minecraft 1.20.1 save limitation:** vanilla ItemStack NBT serializes the `Count` field as a byte. Counts above 127 are not safely supported by the vanilla save format and may be corrupted or lost after saving/reloading a world.
+
+## UltraDamage
+
+UltraDamage applies a temporary server-side attack-damage attribute multiplier from ×1 to ×10. The player must have the host-granted `combat` permission. The server is authoritative and removes the modifier when permission is revoked or the player disconnects.
 
 ## Combat modules
 
 AimAssist, KillAura, TriggerBot and AutoClicker use vanilla client interaction methods, normal cooldowns and a maximum 3-block target range. The server still validates reach, line of sight, cooldowns, game mode, permissions and its own rules.
 
-## Player modules
-
-AutoEat, AutoRespawn, AutoTool, AutoTotem and AutoArmor require the player group:
-- AutoEat uses an edible item from the hotbar or offhand at a configurable food threshold and restores the previous hotbar selection after eating.
-- AutoRespawn respawns after the death screen appears.
-- AutoTool temporarily selects the best breaking-speed item from the hotbar and restores the previous slot when block breaking stops.
-- AutoTotem swaps a totem into the offhand when health plus absorption reaches the configurable threshold.
-- AutoArmor equips better armor from the inventory, comparing defense, toughness and remaining durability. It leaves non-armor chest equipment such as an elytra untouched.
-
-These modules use normal inventory clicks and in-game interactions.
-
 ## ClickGUI controls
 
-- **Numpad 0**: open/close ClickGUI
-- **Left click** a module row: toggle
-- **Right click** a module row: adjust its first setting, when present
-- **Middle click** a module row: capture a keybind; press a key to assign it, or ESC to clear it
-- Module keybinds work while no screen is open
-- Scroll the ClickGUI with the mouse wheel
+- **Numpad 5**: open/close ClickGUI
+- **Left click** a module header: toggle
+- **Drag any slider**: set a numeric or choice setting
+- **Click a numeric value**: type a custom value, then press Enter
+- **Middle click** a module header: capture a keybind; press a key to assign it, or ESC to clear it
+- **Mouse wheel**: scroll the module list
 
-## Runtime state policy
-
-- All modules start disabled.
-- Module enabled/disabled states reset when joining or leaving a world/server.
-- Keybind assignments and module setting values exist only in process memory and reset when the game closes.
-- No module configuration files, config serializers, or persistence layer are included.
-- Server permission grants and movement state are runtime-only and never saved to files.
-
-Minecraft and Forge still retain their own ordinary game data and options; this policy applies to DickClient's module state and permissions.
+All module states reset when joining a world/server. Keybinds and setting values remain in memory until the game closes; they are not saved to configuration files.
 
 ## Build
 
