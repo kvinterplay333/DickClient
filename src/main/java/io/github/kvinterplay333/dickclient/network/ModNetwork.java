@@ -14,7 +14,7 @@ import java.util.Optional;
 import java.util.function.Predicate;
 
 public final class ModNetwork {
-    private static final String PROTOCOL = "1";
+    private static final String PROTOCOL = "2";
     private static final Predicate<String> OPTIONAL_PROTOCOL = NetworkRegistry.acceptMissingOr(PROTOCOL);
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
